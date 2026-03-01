@@ -1,0 +1,606 @@
+syntax = "proto3";
+
+package deliverability.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/antinvestor/stawi-email/gen/go/deliverability/v1;deliverabilityv1";
+
+// ===========================
+// ENUMS
+// ===========================
+
+enum DomainState {
+  DOMAIN_STATE_UNSPECIFIED = 0;
+  DOMAIN_STATE_CREATED = 1;
+  DOMAIN_STATE_PENDING_VERIFICATION = 2;
+  DOMAIN_STATE_ACTIVE = 3;
+  DOMAIN_STATE_SUSPENDED = 4;
+  DOMAIN_STATE_VERIFICATION_FAILED = 5;
+}
+
+enum DKIMKeyState {
+  DKIM_KEY_STATE_UNSPECIFIED = 0;
+  DKIM_KEY_STATE_GENERATED = 1;
+  DKIM_KEY_STATE_PROPAGATING = 2;
+  DKIM_KEY_STATE_ACTIVE = 3;
+  DKIM_KEY_STATE_RETIRING = 4;
+  DKIM_KEY_STATE_RETIRED = 5;
+  DKIM_KEY_STATE_REVOKED = 6;
+}
+
+enum WarmupState {
+  WARMUP_STATE_UNSPECIFIED = 0;
+  WARMUP_STATE_NEW = 1;
+  WARMUP_STATE_WARMING = 2;
+  WARMUP_STATE_PAUSED = 3;
+  WARMUP_STATE_WARM = 4;
+  WARMUP_STATE_COOLING = 5;
+}
+
+enum ReputationBand {
+  REPUTATION_BAND_UNSPECIFIED = 0;
+  REPUTATION_BAND_CRITICAL = 1;
+  REPUTATION_BAND_BAD = 2;
+  REPUTATION_BAND_FAIR = 3;
+  REPUTATION_BAND_GOOD = 4;
+  REPUTATION_BAND_EXCELLENT = 5;
+}
+
+// ===========================
+// MESSAGES — Domain Management
+// ===========================
+
+message SendingDomain {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string tenant_id = 2;
+  string domain = 3;
+  DomainState state = 4;
+
+  // SPF
+  string spf_record = 10;
+  int32 spf_lookup_count = 11;
+  bool spf_verified = 12;
+
+  // DMARC
+  string dmarc_policy = 20;
+  int32 dmarc_pct = 21;
+  string dmarc_rua = 22;
+  bool dmarc_verified = 23;
+
+  // DKIM
+  bool dkim_verified = 30;
+
+  // Health
+  float health_score = 40;
+  ReputationBand reputation_band = 41;
+
+  google.protobuf.Timestamp created_at = 90;
+  google.protobuf.Timestamp modified_at = 91;
+  google.protobuf.Struct extras = 100;
+}
+
+message DKIMKey {
+  string id = 1;
+  string domain_id = 2;
+  string selector = 3;
+  string algorithm = 4;
+  DKIMKeyState state = 5;
+  string public_key = 6;
+  google.protobuf.Timestamp activated_at = 10;
+  google.protobuf.Timestamp retired_at = 11;
+  google.protobuf.Timestamp created_at = 90;
+}
+
+// ===========================
+// MESSAGES — IP Management
+// ===========================
+
+message IPPool {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string tenant_id = 2;
+  string name = 3;
+  string purpose = 4;
+  string state = 5;
+  repeated IPAddress addresses = 10;
+  google.protobuf.Timestamp created_at = 90;
+  google.protobuf.Struct extras = 100;
+}
+
+message IPAddress {
+  string id = 1;
+  string pool_id = 2;
+  string ip = 3;
+  string ptr_record = 4;
+  WarmupState warmup_state = 5;
+  int32 warmup_day = 6;
+  google.protobuf.Timestamp last_used = 10;
+  google.protobuf.Timestamp created_at = 90;
+}
+
+// ===========================
+// MESSAGES — Policy
+// ===========================
+
+message Policy {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string tenant_id = 2;
+  string name = 3;
+  string description = 4;
+  int32 priority = 5;
+  bool enabled = 6;
+  google.protobuf.Struct conditions = 10;
+  google.protobuf.Struct actions = 11;
+  int32 cooldown_seconds = 12;
+  google.protobuf.Timestamp last_fired = 13;
+  google.protobuf.Timestamp created_at = 90;
+  google.protobuf.Struct extras = 100;
+}
+
+// ===========================
+// MESSAGES — Reputation
+// ===========================
+
+message ReputationSnapshot {
+  string domain = 1;
+  string ip = 2;
+  string isp = 3;
+  float score = 4;
+  ReputationBand band = 5;
+  float bounce_rate = 10;
+  float deferral_rate = 11;
+  float complaint_rate = 12;
+  float dkim_pass_rate = 13;
+  float spf_pass_rate = 14;
+  int32 blocklist_count = 15;
+  google.protobuf.Timestamp computed_at = 20;
+}
+
+// ===========================
+// MESSAGES — Warmup
+// ===========================
+
+message WarmupPlan {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string pool_id = 2;
+  string domain_id = 3;
+  WarmupState state = 4;
+  int32 current_day = 5;
+  google.protobuf.Struct schedule = 10;
+  google.protobuf.Timestamp started_at = 11;
+  google.protobuf.Timestamp created_at = 90;
+}
+
+// ===========================
+// MESSAGES — MTA Nodes
+// ===========================
+
+message MTANode {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string tenant_id = 2;
+  string node_type = 3;
+  string hostname = 4;
+  string state = 5;
+  google.protobuf.Timestamp last_seen = 10;
+  google.protobuf.Struct extras = 100;
+}
+
+// ===========================
+// MESSAGES — Delivery Telemetry
+// ===========================
+
+message DeliveryEvent {
+  string mta_node_id = 1;
+  string queue_id = 2;
+  string sender_domain = 3;
+  string recipient_domain = 4;
+  string ip = 5;
+  string pool_id = 6;
+  string status = 7;
+  string dsn_code = 8;
+  string dsn_class = 9;
+  string response_text = 10;
+  google.protobuf.Timestamp timestamp = 20;
+}
+
+// ===========================
+// REQUEST/RESPONSE MESSAGES
+// ===========================
+
+// --- Domain ---
+message CreateDomainRequest {
+  string domain = 1 [(buf.validate.field).string.min_len = 3];
+  string dns_provider_id = 2;
+  google.protobuf.Struct extras = 100;
+}
+message CreateDomainResponse {
+  SendingDomain data = 1;
+}
+
+message GetDomainRequest {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+}
+message GetDomainResponse {
+  SendingDomain data = 1;
+}
+
+message ListDomainsRequest {
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+message ListDomainsResponse {
+  repeated SendingDomain data = 1;
+  string next_page_token = 2;
+}
+
+message VerifyDomainRequest {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+}
+message VerifyDomainResponse {
+  SendingDomain data = 1;
+  bool spf_ok = 2;
+  bool dkim_ok = 3;
+  bool dmarc_ok = 4;
+  repeated string issues = 5;
+}
+
+message DeleteDomainRequest {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+}
+message DeleteDomainResponse {}
+
+// --- DKIM ---
+message RotateDKIMRequest {
+  string domain_id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string algorithm = 2;
+}
+message RotateDKIMResponse {
+  DKIMKey data = 1;
+}
+
+message ListDKIMKeysRequest {
+  string domain_id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+}
+message ListDKIMKeysResponse {
+  repeated DKIMKey data = 1;
+}
+
+// --- IP Pool ---
+message CreateIPPoolRequest {
+  string name = 1 [(buf.validate.field).string.min_len = 1];
+  string purpose = 2;
+  google.protobuf.Struct extras = 100;
+}
+message CreateIPPoolResponse {
+  IPPool data = 1;
+}
+
+message GetIPPoolRequest {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+}
+message GetIPPoolResponse {
+  IPPool data = 1;
+}
+
+message ListIPPoolsRequest {
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+message ListIPPoolsResponse {
+  repeated IPPool data = 1;
+  string next_page_token = 2;
+}
+
+message AddIPToPoolRequest {
+  string pool_id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string ip = 2 [(buf.validate.field).string.min_len = 7];
+  string ptr_record = 3;
+}
+message AddIPToPoolResponse {
+  IPAddress data = 1;
+}
+
+message RemoveIPFromPoolRequest {
+  string pool_id = 1;
+  string ip_id = 2;
+}
+message RemoveIPFromPoolResponse {}
+
+// --- Warmup ---
+message CreateWarmupPlanRequest {
+  string pool_id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string domain_id = 2;
+  google.protobuf.Struct schedule = 3;
+}
+message CreateWarmupPlanResponse {
+  WarmupPlan data = 1;
+}
+
+message GetWarmupPlanRequest {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+}
+message GetWarmupPlanResponse {
+  WarmupPlan data = 1;
+}
+
+message PauseWarmupRequest {
+  string id = 1;
+}
+message PauseWarmupResponse {
+  WarmupPlan data = 1;
+}
+
+message ResumeWarmupRequest {
+  string id = 1;
+}
+message ResumeWarmupResponse {
+  WarmupPlan data = 1;
+}
+
+// --- Policy ---
+message CreatePolicyRequest {
+  string name = 1 [(buf.validate.field).string.min_len = 1];
+  string description = 2;
+  int32 priority = 3;
+  google.protobuf.Struct conditions = 10;
+  google.protobuf.Struct actions = 11;
+  int32 cooldown_seconds = 12;
+}
+message CreatePolicyResponse {
+  Policy data = 1;
+}
+
+message UpdatePolicyRequest {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+  string name = 2;
+  string description = 3;
+  int32 priority = 4;
+  bool enabled = 5;
+  google.protobuf.Struct conditions = 10;
+  google.protobuf.Struct actions = 11;
+  int32 cooldown_seconds = 12;
+}
+message UpdatePolicyResponse {
+  Policy data = 1;
+}
+
+message ListPoliciesRequest {
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+message ListPoliciesResponse {
+  repeated Policy data = 1;
+  string next_page_token = 2;
+}
+
+message DeletePolicyRequest {
+  string id = 1 [(buf.validate.field).string = {min_len: 3, max_len: 40, pattern: "^[0-9a-z_-]+$"}];
+}
+message DeletePolicyResponse {}
+
+// --- Reputation ---
+message GetReputationRequest {
+  string domain = 1;
+  string ip = 2;
+  string isp = 3;
+}
+message GetReputationResponse {
+  ReputationSnapshot data = 1;
+}
+
+message GetReputationHistoryRequest {
+  string domain = 1;
+  string ip = 2;
+  string isp = 3;
+  google.protobuf.Timestamp start = 10;
+  google.protobuf.Timestamp end = 11;
+}
+message GetReputationHistoryResponse {
+  repeated ReputationSnapshot data = 1;
+}
+
+// --- MTA Node ---
+message RegisterNodeRequest {
+  string node_type = 1;
+  string hostname = 2;
+  int32 agent_port = 3;
+  google.protobuf.Struct extras = 100;
+}
+message RegisterNodeResponse {
+  MTANode data = 1;
+}
+
+message ListNodesRequest {
+  string query = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+message ListNodesResponse {
+  repeated MTANode data = 1;
+  string next_page_token = 2;
+}
+
+message NodeHeartbeatRequest {
+  string node_id = 1;
+  google.protobuf.Struct stats = 2;
+}
+message NodeHeartbeatResponse {
+  google.protobuf.Timestamp server_time = 1;
+  repeated google.protobuf.Struct pending_commands = 2;
+}
+
+// --- Operations ---
+message PauseDomainRequest {
+  string domain_id = 1;
+  string reason = 2;
+}
+message PauseDomainResponse {
+  SendingDomain data = 1;
+}
+
+message ResumeDomainRequest {
+  string domain_id = 1;
+}
+message ResumeDomainResponse {
+  SendingDomain data = 1;
+}
+
+message PausePoolRequest {
+  string pool_id = 1;
+  string reason = 2;
+}
+message PausePoolResponse {
+  IPPool data = 1;
+}
+
+message ResumePoolRequest {
+  string pool_id = 1;
+}
+message ResumePoolResponse {
+  IPPool data = 1;
+}
+
+// --- Suppression ---
+message CheckSuppressionRequest {
+  string email = 1;
+}
+message CheckSuppressionResponse {
+  bool suppressed = 1;
+  string reason = 2;
+}
+
+// --- Health ---
+message GetDomainHealthRequest {
+  string domain_id = 1;
+}
+message GetDomainHealthResponse {
+  SendingDomain domain = 1;
+  ReputationSnapshot reputation = 2;
+  repeated DKIMKey dkim_keys = 3;
+  bool spf_valid = 4;
+  bool dmarc_valid = 5;
+  repeated string warnings = 6;
+}
+
+message GetSystemHealthRequest {}
+message GetSystemHealthResponse {
+  int32 total_domains = 1;
+  int32 active_domains = 2;
+  int32 suspended_domains = 3;
+  int32 total_mta_nodes = 4;
+  int32 healthy_mta_nodes = 5;
+  int32 total_ip_addresses = 6;
+  int32 warming_ip_addresses = 7;
+  int32 active_policies = 8;
+  repeated string alerts = 9;
+}
+
+// ===========================
+// AGENT MESSAGES
+// ===========================
+
+message PolicyCheckRequest {
+  string sender = 1;
+  string recipient = 2;
+  string client_address = 3;
+  string sasl_username = 4;
+  string queue_id = 5;
+}
+
+message PolicyCheckResponse {
+  string action = 1;
+  string reason = 2;
+}
+
+message ReportDeliveryRequest {
+  repeated DeliveryEvent events = 1;
+}
+
+message ReportDeliveryResponse {
+  int32 accepted = 1;
+}
+
+message GetRoutingRequest {
+  string sender_domain = 1;
+  string recipient_domain = 2;
+}
+
+message GetRoutingResponse {
+  string transport = 1;
+  string pool_id = 2;
+}
+
+message AgentCommand {
+  string type = 1;
+  google.protobuf.Struct params = 2;
+}
+
+// ===========================
+// SERVICE DEFINITIONS
+// ===========================
+
+service DeliverabilityService {
+  // Domain Management
+  rpc CreateDomain(CreateDomainRequest) returns (CreateDomainResponse);
+  rpc GetDomain(GetDomainRequest) returns (GetDomainResponse);
+  rpc ListDomains(ListDomainsRequest) returns (ListDomainsResponse);
+  rpc VerifyDomain(VerifyDomainRequest) returns (VerifyDomainResponse);
+  rpc DeleteDomain(DeleteDomainRequest) returns (DeleteDomainResponse);
+
+  // DKIM
+  rpc RotateDKIM(RotateDKIMRequest) returns (RotateDKIMResponse);
+  rpc ListDKIMKeys(ListDKIMKeysRequest) returns (ListDKIMKeysResponse);
+
+  // IP Pools
+  rpc CreateIPPool(CreateIPPoolRequest) returns (CreateIPPoolResponse);
+  rpc GetIPPool(GetIPPoolRequest) returns (GetIPPoolResponse);
+  rpc ListIPPools(ListIPPoolsRequest) returns (ListIPPoolsResponse);
+  rpc AddIPToPool(AddIPToPoolRequest) returns (AddIPToPoolResponse);
+  rpc RemoveIPFromPool(RemoveIPFromPoolRequest) returns (RemoveIPFromPoolResponse);
+
+  // Warmup
+  rpc CreateWarmupPlan(CreateWarmupPlanRequest) returns (CreateWarmupPlanResponse);
+  rpc GetWarmupPlan(GetWarmupPlanRequest) returns (GetWarmupPlanResponse);
+  rpc PauseWarmup(PauseWarmupRequest) returns (PauseWarmupResponse);
+  rpc ResumeWarmup(ResumeWarmupRequest) returns (ResumeWarmupResponse);
+
+  // Policies
+  rpc CreatePolicy(CreatePolicyRequest) returns (CreatePolicyResponse);
+  rpc UpdatePolicy(UpdatePolicyRequest) returns (UpdatePolicyResponse);
+  rpc ListPolicies(ListPoliciesRequest) returns (ListPoliciesResponse);
+  rpc DeletePolicy(DeletePolicyRequest) returns (DeletePolicyResponse);
+
+  // Reputation
+  rpc GetReputation(GetReputationRequest) returns (GetReputationResponse);
+  rpc GetReputationHistory(GetReputationHistoryRequest) returns (GetReputationHistoryResponse);
+
+  // MTA Nodes
+  rpc RegisterNode(RegisterNodeRequest) returns (RegisterNodeResponse);
+  rpc ListNodes(ListNodesRequest) returns (ListNodesResponse);
+  rpc NodeHeartbeat(NodeHeartbeatRequest) returns (NodeHeartbeatResponse);
+
+  // Operations
+  rpc PauseDomain(PauseDomainRequest) returns (PauseDomainResponse);
+  rpc ResumeDomain(ResumeDomainRequest) returns (ResumeDomainResponse);
+  rpc PausePool(PausePoolRequest) returns (PausePoolResponse);
+  rpc ResumePool(ResumePoolRequest) returns (ResumePoolResponse);
+
+  // Suppression
+  rpc CheckSuppression(CheckSuppressionRequest) returns (CheckSuppressionResponse);
+
+  // Health
+  rpc GetDomainHealth(GetDomainHealthRequest) returns (GetDomainHealthResponse);
+  rpc GetSystemHealth(GetSystemHealthRequest) returns (GetSystemHealthResponse);
+}
+
+service AgentService {
+  rpc PolicyCheck(PolicyCheckRequest) returns (PolicyCheckResponse);
+  rpc ReportDelivery(ReportDeliveryRequest) returns (ReportDeliveryResponse);
+  rpc GetRouting(GetRoutingRequest) returns (GetRoutingResponse);
+  rpc Heartbeat(NodeHeartbeatRequest) returns (NodeHeartbeatResponse);
+}

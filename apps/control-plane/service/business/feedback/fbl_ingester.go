@@ -1,0 +1,103 @@
+package feedback
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
+	"github.com/antinvestor/stawi-email/pkg/arf"
+	"github.com/antinvestor/stawi-email/pkg/isp"
+	"github.com/pitabwire/util"
+)
+
+// FBLIngester processes Abuse Reporting Format (ARF) feedback loop reports.
+type FBLIngester struct {
+	complaintEventRepo repository.ComplaintEventRepository
+	suppressionRepo    repository.SuppressionRepository
+	domainRepo         repository.DomainRepository
+}
+
+// NewFBLIngester creates a new FBL report ingester.
+func NewFBLIngester(
+	complaintEventRepo repository.ComplaintEventRepository,
+	suppressionRepo repository.SuppressionRepository,
+	domainRepo repository.DomainRepository,
+) *FBLIngester {
+	return &FBLIngester{
+		complaintEventRepo: complaintEventRepo,
+		suppressionRepo:    suppressionRepo,
+		domainRepo:         domainRepo,
+	}
+}
+
+// ProcessARF parses an ARF complaint report, stores the complaint event,
+// and adds the recipient to the suppression list.
+func (i *FBLIngester) ProcessARF(ctx context.Context, data []byte) error {
+	log := util.Log(ctx)
+
+	report, err := arf.ParseARF(data)
+	if err != nil {
+		return fmt.Errorf("parse ARF report: %w", err)
+	}
+
+	// Classify the ISP from the reported domain
+	ispName := isp.Classify(report.ReportedDomain)
+
+	// Extract sender domain from OriginalFrom
+	senderDomain := extractDomain(report.OriginalFrom)
+
+	// Resolve tenancy from sending domain and enrich context so frame's
+	// BeforeCreate hook populates tenant_id, partition_id, access_id automatically.
+	if sd, lookupErr := i.domainRepo.GetByDomain(ctx, senderDomain); lookupErr == nil && sd.GetID() != "" {
+		ctx = util.SetTenancy(ctx, sd)
+	}
+
+	// Store complaint event
+	complaint := &models.ComplaintEvent{
+		SenderDomain: senderDomain,
+		RecipientIP:  report.SourceIP,
+		ISP:          ispName,
+		FeedbackType: report.FeedbackType,
+		SourceIP:     report.SourceIP,
+		Timestamp:    time.Now(),
+	}
+
+	if err := i.complaintEventRepo.Create(ctx, complaint); err != nil {
+		return fmt.Errorf("insert complaint event: %w", err)
+	}
+
+	// Add original recipient to suppression list
+	if report.OriginalTo != "" {
+		suppression := &models.Suppression{
+			Email:    report.OriginalTo,
+			Reason:   "complaint",
+			Source:   fmt.Sprintf("fbl:%s", ispName),
+			SourceID: report.FeedbackType,
+		}
+
+		if err := i.suppressionRepo.AddSuppression(ctx, suppression); err != nil {
+			log.WithError(err).Error("failed to add suppression",
+				"email", report.OriginalTo)
+		}
+	}
+
+	log.Info("FBL complaint processed",
+		"isp", ispName,
+		"sender_domain", senderDomain,
+		"feedback_type", report.FeedbackType,
+	)
+
+	return nil
+}
+
+// extractDomain extracts domain from an email address or returns the input as-is.
+func extractDomain(email string) string {
+	for i := len(email) - 1; i >= 0; i-- {
+		if email[i] == '@' {
+			return email[i+1:]
+		}
+	}
+	return email
+}

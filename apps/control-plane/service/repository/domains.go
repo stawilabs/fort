@@ -1,0 +1,37 @@
+package repository
+
+import (
+	"context"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/pitabwire/frame/datastore"
+	"github.com/pitabwire/frame/datastore/pool"
+	"github.com/pitabwire/frame/workerpool"
+)
+
+// DomainRepository handles database operations for SendingDomain.
+type DomainRepository interface {
+	datastore.BaseRepository[*models.SendingDomain]
+	GetByDomain(ctx context.Context, domain string) (*models.SendingDomain, error)
+	GetActiveByTenant(ctx context.Context, tenantID string) ([]*models.SendingDomain, error)
+}
+
+type domainRepository struct {
+	datastore.BaseRepository[*models.SendingDomain]
+}
+
+func NewDomainRepository(ctx context.Context, dbPool pool.Pool, wm workerpool.Manager) DomainRepository {
+	return &domainRepository{
+		BaseRepository: datastore.NewBaseRepository[*models.SendingDomain](
+			ctx, dbPool, wm, func() *models.SendingDomain { return &models.SendingDomain{} },
+		),
+	}
+}
+
+func (r *domainRepository) GetByDomain(ctx context.Context, domain string) (*models.SendingDomain, error) {
+	return r.GetLastestBy(ctx, map[string]any{"domain": domain})
+}
+
+func (r *domainRepository) GetActiveByTenant(ctx context.Context, tenantID string) ([]*models.SendingDomain, error) {
+	return r.GetAllBy(ctx, map[string]any{"tenant_id": tenantID, "state": "ACTIVE"}, 0, 0)
+}

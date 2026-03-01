@@ -1,0 +1,14 @@
+{
+  "name": "haraka-plugin-stawi",
+  "version": "0.1.0",
+  "description": "Haraka plugin for Stawi Email Deliverability Control Plane",
+  "main": "stawi.js",
+  "keywords": [
+    "haraka",
+    "plugin",
+    "stawi",
+    "deliverability"
+  ],
+  "license": "MIT",
+  "dependencies": {}
+}
