@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/antinvestor/apis/go/common"
+	commonconnection "github.com/antinvestor/apis/go/common/connection"
 	"github.com/pitabwire/frame"
 	fconfig "github.com/pitabwire/frame/config"
 	"github.com/pitabwire/util"
@@ -34,8 +36,11 @@ func main() {
 	log := util.Log(ctx)
 
 	// Create upstream client
-	httpClient := &http.Client{Timeout: 10 * time.Second}
-	client := upstream.NewClient(httpClient, cfg.ControlPlaneURI)
+	httpClient, controlPlaneURI, err := controlPlaneClient(ctx, cfg)
+	if err != nil {
+		log.WithError(err).Fatal("failed to configure control plane client")
+	}
+	client := upstream.NewClient(httpClient, controlPlaneURI)
 
 	// Start policy server
 	policyServer := postfix.NewPolicyServer(client, cfg.PolicyServerPort)
@@ -82,4 +87,21 @@ func main() {
 	if err := svc.Run(ctx, ""); err != nil {
 		log.WithError(err).Fatal("agent service exited with error")
 	}
+}
+
+func controlPlaneClient(ctx context.Context, cfg appconfig.Config) (*http.Client, string, error) {
+	service, err := commonconnection.NewServiceHTTPClient(ctx, cfg, common.ServiceTarget{
+		Endpoint:              cfg.ControlPlaneURI,
+		WorkloadAPITargetPath: cfg.ControlPlaneWorkloadAPITargetPath,
+	})
+	if err != nil {
+		return nil, "", err
+	}
+
+	if service.Client == nil {
+		return &http.Client{Timeout: 10 * time.Second}, service.Endpoint, nil
+	}
+
+	service.Client.Timeout = 10 * time.Second
+	return service.Client, service.Endpoint, nil
 }

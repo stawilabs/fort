@@ -9,7 +9,8 @@ type Config struct {
 	config.ConfigurationDefault
 
 	// ControlPlaneURI is the Connect RPC endpoint for the control plane.
-	ControlPlaneURI string `env:"CONTROL_PLANE_URI" envDefault:"http://localhost:7000"`
+	ControlPlaneURI                   string `env:"CONTROL_PLANE_URI" envDefault:"http://localhost:7000"`
+	ControlPlaneWorkloadAPITargetPath string `env:"CONTROL_PLANE_WORKLOAD_API_TARGET_PATH" envDefault:"/ns/stawi-email/sa/stawi-email-control-plane"`
 
 	// PolicyServerPort is the TCP port for the Postfix policy delegation protocol.
 	PolicyServerPort int `env:"POLICY_SERVER_PORT" envDefault:"10025"`
