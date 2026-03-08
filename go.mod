@@ -7,7 +7,7 @@ require (
 	connectrpc.com/connect v1.19.1
 	github.com/antinvestor/apis/go/common v1.55.5
 	github.com/cloudflare/cloudflare-go v0.116.0
-	github.com/pitabwire/frame v1.77.0
+	github.com/pitabwire/frame v1.77.1
 	github.com/pitabwire/util v0.6.1
 	github.com/stretchr/testify v1.11.1
 	golang.org/x/oauth2 v0.35.0
