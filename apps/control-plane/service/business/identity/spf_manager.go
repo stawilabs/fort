@@ -4,10 +4,17 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/pitabwire/util"
+
 	"github.com/antinvestor/stawi-email/adapters/dns"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
+	"github.com/antinvestor/stawi-email/pkg/dnszone"
 	"github.com/antinvestor/stawi-email/pkg/spf"
-	"github.com/pitabwire/util"
+)
+
+const (
+	spfMaxLookups   = 10
+	spfDNSRecordTTL = 3600
 )
 
 // SPFManager handles SPF record management.
@@ -40,41 +47,45 @@ func (m *SPFManager) UpdateSPFRecord(ctx context.Context, domainID string, input
 	}
 
 	record := spf.Compose(input)
+	zone, err := dnszone.Resolve(ctx, m.dnsAdapter, m.dnsZone, domain.Domain)
+	if err != nil {
+		return fmt.Errorf("resolve DNS zone: %w", err)
+	}
 
 	// Validate lookup count
 	lookups := spf.CountLookups(record)
-	if lookups > 10 {
+	if lookups > spfMaxLookups {
 		return fmt.Errorf("SPF record has %d lookups, maximum is 10", lookups)
 	}
 
 	// Validate syntax
-	if err := spf.Validate(record); err != nil {
-		return fmt.Errorf("invalid SPF record: %w", err)
+	if validateErr := spf.Validate(record); validateErr != nil {
+		return fmt.Errorf("invalid SPF record: %w", validateErr)
 	}
 
 	// Update DNS
-	existing, _ := m.dnsAdapter.GetRecord(ctx, m.dnsZone, domain.Domain, "TXT")
+	existing, _ := m.dnsAdapter.GetRecord(ctx, zone, domain.Domain, "TXT")
 	if existing != nil {
 		existing.Value = record
-		if err := m.dnsAdapter.UpdateRecord(ctx, m.dnsZone, *existing); err != nil {
-			return fmt.Errorf("update SPF DNS record: %w", err)
+		if updateErr := m.dnsAdapter.UpdateRecord(ctx, zone, *existing); updateErr != nil {
+			return fmt.Errorf("update SPF DNS record: %w", updateErr)
 		}
 	} else {
-		if err := m.dnsAdapter.CreateRecord(ctx, m.dnsZone, dns.Record{
+		if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 			Name:  domain.Domain,
 			Type:  "TXT",
 			Value: record,
-			TTL:   3600,
-		}); err != nil {
-			return fmt.Errorf("create SPF DNS record: %w", err)
+			TTL:   spfDNSRecordTTL,
+		}); createErr != nil {
+			return fmt.Errorf("create SPF DNS record: %w", createErr)
 		}
 	}
 
 	// Update domain record
 	domain.SPFRecord = record
 	domain.SPFLookupCount = lookups
-	if _, err := m.domainRepo.Update(ctx, domain); err != nil {
-		return fmt.Errorf("update domain: %w", err)
+	if _, updateErr := m.domainRepo.Update(ctx, domain); updateErr != nil {
+		return fmt.Errorf("update domain: %w", updateErr)
 	}
 
 	log.Info("SPF record updated", "domain", domain.Domain, "lookups", lookups)

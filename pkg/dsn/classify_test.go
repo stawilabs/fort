@@ -3,8 +3,9 @@ package dsn_test
 import (
 	"testing"
 
-	"github.com/antinvestor/stawi-email/pkg/dsn"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/antinvestor/stawi-email/pkg/dsn"
 )
 
 func TestClassify(t *testing.T) {

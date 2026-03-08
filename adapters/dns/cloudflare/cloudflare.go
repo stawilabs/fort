@@ -92,6 +92,7 @@ func (a *Adapter) GetRecord(ctx context.Context, zone, name, recordType string) 
 	}
 
 	if len(records) == 0 {
+		//nolint:nilnil // Missing DNS records are represented as a nil record with no error.
 		return nil, nil
 	}
 

@@ -8,10 +8,10 @@ import (
 // CycleDetector detects when a policy fires too frequently,
 // indicating a potential feedback loop (e.g., policy fires → state change → triggers same policy).
 type CycleDetector struct {
-	mu        sync.Mutex
-	firings   map[string][]time.Time
-	maxHits   int
-	window    time.Duration
+	mu      sync.Mutex
+	firings map[string][]time.Time
+	maxHits int
+	window  time.Duration
 }
 
 // NewCycleDetector creates a detector that flags >maxHits firings within window.

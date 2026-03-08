@@ -3,14 +3,16 @@ package policy
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
+
+	"github.com/pitabwire/frame/events"
+	"github.com/pitabwire/util"
 
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
 	internalevents "github.com/antinvestor/stawi-email/internal/events"
-	"github.com/pitabwire/frame/events"
-	"github.com/pitabwire/util"
 )
 
 // ActionExecutor executes policy actions. All actions are idempotent.
@@ -57,9 +59,9 @@ func (e *ActionExecutor) Execute(ctx context.Context, policy *models.Policy, act
 	case "pause_domain":
 		err = e.executePauseDomain(ctx, domain, policy.Name)
 	case "throttle":
-		err = e.executeThrottle(ctx, domain, action.Params)
+		e.executeThrottle(ctx, domain, action.Params)
 	case "alert":
-		err = e.executeAlert(ctx, domain, policy, action.Params)
+		e.executeAlert(ctx, domain, policy, action.Params)
 	case "suppress":
 		err = e.executeSuppress(ctx, action.Params)
 	default:
@@ -108,8 +110,8 @@ func (e *ActionExecutor) executePauseDomain(ctx context.Context, domain, reason 
 	}
 
 	sd.State = "SUSPENDED"
-	if _, err := e.domainRepo.Update(ctx, sd); err != nil {
-		return fmt.Errorf("update domain: %w", err)
+	if _, updateErr := e.domainRepo.Update(ctx, sd); updateErr != nil {
+		return fmt.Errorf("update domain: %w", updateErr)
 	}
 
 	if emitErr := e.eventsMan.Emit(ctx, internalevents.DomainStateChanged, &internalevents.DomainStateChangedPayload{
@@ -126,15 +128,19 @@ func (e *ActionExecutor) executePauseDomain(ctx context.Context, domain, reason 
 	return nil
 }
 
-func (e *ActionExecutor) executeThrottle(ctx context.Context, domain string, params map[string]any) error {
+func (e *ActionExecutor) executeThrottle(ctx context.Context, domain string, params map[string]any) {
 	log := util.Log(ctx)
 	// Throttle is applied by publishing an event that MTA agents consume.
 	// The agent adjusts its rate limits based on this signal.
 	log.Info("throttle action", "domain", domain, "params", params)
-	return nil
 }
 
-func (e *ActionExecutor) executeAlert(ctx context.Context, domain string, policy *models.Policy, params map[string]any) error {
+func (e *ActionExecutor) executeAlert(
+	ctx context.Context,
+	domain string,
+	policy *models.Policy,
+	params map[string]any,
+) {
 	log := util.Log(ctx)
 	if emitErr := e.eventsMan.Emit(ctx, internalevents.AlertFired, map[string]any{
 		"domain":      domain,
@@ -145,13 +151,12 @@ func (e *ActionExecutor) executeAlert(ctx context.Context, domain string, policy
 		log.WithError(emitErr).Error("failed to emit alert event", "domain", domain, "policy", policy.Name)
 	}
 	log.Info("alert fired", "domain", domain, "policy", policy.Name)
-	return nil
 }
 
 func (e *ActionExecutor) executeSuppress(ctx context.Context, params map[string]any) error {
 	email, _ := params["email"].(string)
 	if email == "" {
-		return fmt.Errorf("suppress action requires 'email' param")
+		return errors.New("suppress action requires 'email' param")
 	}
 
 	// Idempotent: check if already suppressed

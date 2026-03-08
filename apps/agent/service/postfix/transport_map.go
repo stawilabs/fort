@@ -15,10 +15,12 @@ import (
 )
 
 // TransportMap implements the Postfix TCP table protocol for transport lookups.
-// Protocol: "get key\n" → "200 value\n" or "500 error\n"
+// Protocol: "get key\n" → "200 value\n" or "500 error\n".
 type TransportMap struct {
-	client *upstream.Client
-	addr   string
+	client      *upstream.Client
+	addr        string
+	idleTimeout time.Duration
+	sema        chan struct{}
 
 	mu    sync.RWMutex
 	cache map[string]cachedRoute
@@ -32,66 +34,60 @@ type cachedRoute struct {
 const routeCacheTTL = 5 * time.Minute
 
 // NewTransportMap creates a new Postfix TCP transport map server.
-func NewTransportMap(client *upstream.Client, port int) *TransportMap {
+func NewTransportMap(client *upstream.Client, port int, maxConcurrent int, idleTimeout time.Duration) *TransportMap {
+	if maxConcurrent <= 0 {
+		maxConcurrent = 512
+	}
 	return &TransportMap{
-		client: client,
-		addr:   fmt.Sprintf(":%d", port),
-		cache:  make(map[string]cachedRoute),
+		client:      client,
+		addr:        fmt.Sprintf(":%d", port),
+		idleTimeout: idleTimeout,
+		sema:        make(chan struct{}, maxConcurrent),
+		cache:       make(map[string]cachedRoute),
 	}
 }
 
 // Serve starts listening for Postfix TCP table lookups.
 func (t *TransportMap) Serve(ctx context.Context) error {
-	log := util.Log(ctx)
-
-	ln, err := net.Listen("tcp", t.addr)
-	if err != nil {
-		return fmt.Errorf("listen %s: %w", t.addr, err)
-	}
-	defer ln.Close()
-
-	log.Info("postfix transport map server listening", "addr", t.addr)
-
-	go func() {
-		<-ctx.Done()
-		ln.Close()
-	}()
-
-	for {
-		conn, acceptErr := ln.Accept()
-		if acceptErr != nil {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			default:
-				log.WithError(acceptErr).Error("accept failed")
-				continue
-			}
-		}
-		go t.handleConnection(ctx, conn)
-	}
+	return serveConnections(
+		ctx,
+		t.addr,
+		"postfix transport map server listening",
+		"rejecting connection: transport map at capacity",
+		t.sema,
+		t.handleConnection,
+	)
 }
 
 func (t *TransportMap) handleConnection(ctx context.Context, conn net.Conn) {
-	log := util.Log(ctx)
-	defer conn.Close()
+	defer func() {
+		if closeErr := conn.Close(); closeErr != nil {
+			return
+		}
+	}()
+	defer func() { <-t.sema }()
+	if t.idleTimeout > 0 {
+		_ = conn.SetDeadline(time.Now().Add(t.idleTimeout))
+	}
 
 	scanner := bufio.NewScanner(conn)
 	for scanner.Scan() {
 		line := scanner.Text()
-		parts := strings.SplitN(line, " ", 2)
-		if len(parts) != 2 || parts[0] != "get" {
-			fmt.Fprintf(conn, "500 bad request\n")
+		command, key, ok := strings.Cut(line, " ")
+		if !ok || command != "get" {
+			writeLine(conn, "500 bad request\n")
 			continue
 		}
 
-		key := strings.TrimSpace(parts[1])
-		transport := t.lookupTransport(ctx, key)
-		fmt.Fprintf(conn, "200 %s\n", transport)
+		transport := t.lookupTransport(ctx, strings.TrimSpace(key))
+		writeLine(conn, fmt.Sprintf("200 %s\n", sanitizeResponseValue(transport)))
+		if t.idleTimeout > 0 {
+			_ = conn.SetDeadline(time.Now().Add(t.idleTimeout))
+		}
 	}
 
-	if err := scanner.Err(); err != nil {
-		log.WithError(err).Debug("transport map connection read error")
+	if scanErr := scanner.Err(); scanErr != nil {
+		util.Log(ctx).WithError(scanErr).Debug("transport map connection read error")
 	}
 }
 

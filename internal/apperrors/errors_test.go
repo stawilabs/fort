@@ -4,8 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/antinvestor/stawi-email/internal/apperrors"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/antinvestor/stawi-email/internal/apperrors"
 )
 
 func TestErrorString(t *testing.T) {
@@ -31,7 +32,7 @@ func TestExtend(t *testing.T) {
 	extended := apperrors.ErrNotFound.Extend("domain xyz not found")
 	assert.Equal(t, 404, extended.Code)
 	assert.Contains(t, extended.Error(), "domain xyz not found")
-	assert.True(t, errors.Is(extended, apperrors.ErrNotFound))
+	assert.ErrorIs(t, extended, apperrors.ErrNotFound)
 }
 
 func TestUnwrap(t *testing.T) {

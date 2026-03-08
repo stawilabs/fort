@@ -3,9 +3,10 @@ package arf_test
 import (
 	"testing"
 
-	"github.com/antinvestor/stawi-email/pkg/arf"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/antinvestor/stawi-email/pkg/arf"
 )
 
 func TestParseARF(t *testing.T) {

@@ -5,18 +5,25 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/pitabwire/frame/events"
+	"github.com/pitabwire/util"
+
 	"github.com/antinvestor/stawi-email/adapters/dns"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
 	internalevents "github.com/antinvestor/stawi-email/internal/events"
 	"github.com/antinvestor/stawi-email/pkg/dkim"
 	"github.com/antinvestor/stawi-email/pkg/dnsutil"
-	"github.com/pitabwire/frame/events"
-	"github.com/pitabwire/util"
+	"github.com/antinvestor/stawi-email/pkg/dnszone"
 )
 
 // MinGracePeriod is the minimum time both old and new keys must coexist during rotation.
-const MinGracePeriod = 7 * 24 * time.Hour
+const (
+	MinGracePeriod      = 7 * 24 * time.Hour
+	dkimKeySizeBits     = 2048
+	dnsRecordTTLSeconds = 3600
+	dkimRotationMaxAge  = 90 * 24 * time.Hour
+)
 
 // DKIMManager handles DKIM key lifecycle operations.
 type DKIMManager struct {
@@ -67,35 +74,39 @@ func (m *DKIMManager) RotateKey(ctx context.Context, domainID string) (*models.D
 		DomainID:      domainID,
 		Selector:      selector,
 		Algorithm:     "rsa",
-		KeySize:       2048,
+		KeySize:       dkimKeySizeBits,
 		PublicKey:     keyPair.PublicKeyBase64,
 		PrivateKeyRef: fmt.Sprintf("local:%s", selector),
 		State:         "GENERATED",
 	}
 	newKey.TenantID = domain.TenantID
 
-	if err := m.dkimRepo.Create(ctx, newKey); err != nil {
-		return nil, fmt.Errorf("create dkim key: %w", err)
+	if createErr := m.dkimRepo.Create(ctx, newKey); createErr != nil {
+		return nil, fmt.Errorf("create dkim key: %w", createErr)
 	}
 
 	// Publish new DKIM DNS record
 	dkimDNSName := dkim.FormatDNSName(selector, domain.Domain)
 	dkimDNSValue := dkim.FormatDNSValue("rsa", keyPair.PublicKeyBase64)
+	zone, err := dnszone.Resolve(ctx, m.dnsAdapter, m.dnsZone, domain.Domain)
+	if err != nil {
+		return nil, fmt.Errorf("resolve DNS zone: %w", err)
+	}
 
-	if err := m.dnsAdapter.CreateRecord(ctx, m.dnsZone, dns.Record{
+	if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 		Name:  dkimDNSName,
 		Type:  "TXT",
 		Value: dkimDNSValue,
-		TTL:   3600,
-	}); err != nil {
-		return nil, fmt.Errorf("publish dkim dns record: %w", err)
+		TTL:   dnsRecordTTLSeconds,
+	}); createErr != nil {
+		return nil, fmt.Errorf("publish dkim dns record: %w", createErr)
 	}
 
 	now := time.Now()
 	newKey.DNSPublishedAt = &now
 	newKey.State = "PROPAGATING"
-	if _, err := m.dkimRepo.Update(ctx, newKey); err != nil {
-		return nil, fmt.Errorf("update new key state: %w", err)
+	if _, updateErr := m.dkimRepo.Update(ctx, newKey); updateErr != nil {
+		return nil, fmt.Errorf("update new key state: %w", updateErr)
 	}
 
 	log.Info("dkim rotation started",
@@ -140,8 +151,8 @@ func (m *DKIMManager) ActivateKey(ctx context.Context, keyID string) error {
 	key.DNSVerifiedAt = &now
 	key.State = "ACTIVE"
 	key.ActivatedAt = &now
-	if _, err := m.dkimRepo.Update(ctx, key); err != nil {
-		return fmt.Errorf("update key: %w", err)
+	if _, updateErr := m.dkimRepo.Update(ctx, key); updateErr != nil {
+		return fmt.Errorf("update key: %w", updateErr)
 	}
 
 	log.Info("dkim key activated", "selector", key.Selector, "domain", domain.Domain)
@@ -168,8 +179,8 @@ func (m *DKIMManager) RetireKey(ctx context.Context, keyID string) error {
 	now := time.Now()
 	key.State = "RETIRING"
 	key.RetirementStarted = &now
-	if _, err := m.dkimRepo.Update(ctx, key); err != nil {
-		return fmt.Errorf("update key: %w", err)
+	if _, updateErr := m.dkimRepo.Update(ctx, key); updateErr != nil {
+		return fmt.Errorf("update key: %w", updateErr)
 	}
 
 	return nil
@@ -195,15 +206,19 @@ func (m *DKIMManager) CompleteRetirement(ctx context.Context, keyID string) erro
 
 	// Remove DNS record
 	dkimDNSName := dkim.FormatDNSName(key.Selector, domain.Domain)
-	if err := m.dnsAdapter.DeleteRecord(ctx, m.dnsZone, dkimDNSName); err != nil {
-		log.WithError(err).Warn("failed to delete DKIM DNS record", "selector", key.Selector)
+	zone, zoneErr := dnszone.Resolve(ctx, m.dnsAdapter, m.dnsZone, domain.Domain)
+	if zoneErr != nil {
+		return fmt.Errorf("resolve DNS zone: %w", zoneErr)
+	}
+	if deleteErr := m.dnsAdapter.DeleteRecord(ctx, zone, dkimDNSName); deleteErr != nil {
+		log.WithError(deleteErr).Warn("failed to delete DKIM DNS record", "selector", key.Selector)
 	}
 
 	now := time.Now()
 	key.State = "RETIRED"
 	key.RetiredAt = &now
-	if _, err := m.dkimRepo.Update(ctx, key); err != nil {
-		return fmt.Errorf("update key: %w", err)
+	if _, updateErr := m.dkimRepo.Update(ctx, key); updateErr != nil {
+		return fmt.Errorf("update key: %w", updateErr)
 	}
 
 	log.Info("dkim key retired", "selector", key.Selector, "domain", domain.Domain)
@@ -226,13 +241,17 @@ func (m *DKIMManager) RevokeKey(ctx context.Context, keyID string) error {
 
 	// Remove DNS record immediately
 	dkimDNSName := dkim.FormatDNSName(key.Selector, domain.Domain)
-	if err := m.dnsAdapter.DeleteRecord(ctx, m.dnsZone, dkimDNSName); err != nil {
-		log.WithError(err).Warn("failed to delete DKIM DNS record on revoke", "selector", key.Selector)
+	zone, zoneErr := dnszone.Resolve(ctx, m.dnsAdapter, m.dnsZone, domain.Domain)
+	if zoneErr != nil {
+		return fmt.Errorf("resolve DNS zone: %w", zoneErr)
+	}
+	if deleteErr := m.dnsAdapter.DeleteRecord(ctx, zone, dkimDNSName); deleteErr != nil {
+		log.WithError(deleteErr).Warn("failed to delete DKIM DNS record on revoke", "selector", key.Selector)
 	}
 
 	key.State = "REVOKED"
-	if _, err := m.dkimRepo.Update(ctx, key); err != nil {
-		return fmt.Errorf("update key: %w", err)
+	if _, updateErr := m.dkimRepo.Update(ctx, key); updateErr != nil {
+		return fmt.Errorf("update key: %w", updateErr)
 	}
 
 	log.Warn("dkim key revoked", "selector", key.Selector, "domain", domain.Domain)
@@ -243,11 +262,11 @@ func (m *DKIMManager) RevokeKey(ctx context.Context, keyID string) error {
 func (m *DKIMManager) CheckRotationNeeded(ctx context.Context, domainID string) (bool, string, error) {
 	activeKey, err := m.dkimRepo.GetActiveByDomain(ctx, domainID)
 	if err != nil {
-		return true, "no_active_key", nil
+		return false, "", fmt.Errorf("get active key: %w", err)
 	}
 
 	// Rotate if key is older than 90 days
-	if activeKey.ActivatedAt != nil && time.Since(*activeKey.ActivatedAt) > 90*24*time.Hour {
+	if activeKey.ActivatedAt != nil && time.Since(*activeKey.ActivatedAt) > dkimRotationMaxAge {
 		return true, "key_age_exceeded", nil
 	}
 

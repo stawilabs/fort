@@ -2,13 +2,13 @@ package events
 
 // Event name constants used throughout the system.
 const (
-	ReputationUpdated    = "reputation.updated"
-	DomainStateChanged   = "domain.state_changed"
-	DKIMRotationNeeded   = "dkim.rotation_needed"
-	DNSPublishFailed     = "domain.dns_publish_failed"
-	PolicyActionFired    = "policy.action.fired"
-	WarmupDayAdvanced    = "warmup.day_advanced"
-	AlertFired           = "alert.fired"
+	ReputationUpdated  = "reputation.updated"
+	DomainStateChanged = "domain.state_changed"
+	DKIMRotationNeeded = "dkim.rotation_needed"
+	DNSPublishFailed   = "domain.dns_publish_failed"
+	PolicyActionFired  = "policy.action.fired"
+	WarmupDayAdvanced  = "warmup.day_advanced"
+	AlertFired         = "alert.fired"
 )
 
 // ReputationUpdatedPayload is emitted when a reputation score changes.

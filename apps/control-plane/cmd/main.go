@@ -2,22 +2,27 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
+	"github.com/antinvestor/apis/go/common"
 	"github.com/pitabwire/frame"
 	fconfig "github.com/pitabwire/frame/config"
 	"github.com/pitabwire/frame/datastore"
 	connectInterceptors "github.com/pitabwire/frame/security/interceptors/connect"
 	"github.com/pitabwire/util"
 
+	fileserviceadapter "github.com/antinvestor/stawi-email/adapters/external/fileservice"
+	"github.com/antinvestor/stawi-email/adapters/external/smtprelay"
+
 	dnsadapter "github.com/antinvestor/stawi-email/adapters/dns"
 	"github.com/antinvestor/stawi-email/adapters/dns/cloudflare"
-	"github.com/antinvestor/stawi-email/adapters/dns/fake"
 	appconfig "github.com/antinvestor/stawi-email/apps/control-plane/config"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/domain"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/feedback"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/identity"
+	mailbiz "github.com/antinvestor/stawi-email/apps/control-plane/service/business/mail"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/policy"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/reputation"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/scheduler"
@@ -27,6 +32,7 @@ import (
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
 )
 
+//nolint:funlen // main composes the production service graph in one place.
 func main() {
 	ctx := context.Background()
 
@@ -37,6 +43,9 @@ func main() {
 
 	if cfg.Name() == "" {
 		cfg.ServiceName = "stawi-email-control-plane"
+	}
+	if readinessErr := cfg.ValidateProductionReadiness(); readinessErr != nil {
+		util.Log(ctx).WithError(readinessErr).Fatal("invalid production configuration")
 	}
 
 	ctx, svc := frame.NewServiceWithContext(ctx,
@@ -60,7 +69,8 @@ func main() {
 	// Get database pool
 	dbPool := dbManager.GetPool(ctx, datastore.DefaultPoolName)
 	if dbPool == nil {
-		log.Fatal("database pool is nil — check DATABASE_PRIMARY_URL")
+		log.Error("database pool is nil — check DATABASE_PRIMARY_URL")
+		return
 	}
 
 	// Create repositories
@@ -77,27 +87,52 @@ func main() {
 	dmarcRecordRepo := repository.NewDMARCRecordRepository(ctx, dbPool, workMan)
 	reputationSnapshotRepo := repository.NewReputationSnapshotRepository(ctx, dbPool, workMan)
 	policyDecisionRepo := repository.NewPolicyDecisionRepository(ctx, dbPool, workMan)
+	mailMessageRepo := repository.NewMailMessageRepository(ctx, dbPool, workMan)
+	messageAttachmentRepo := repository.NewMessageAttachmentRepository(ctx, dbPool, workMan)
 
 	// Create DNS adapter
-	dnsAdapter := createDNSAdapter(ctx, cfg)
-
-	// Resolve DNS zone
-	dnsZone := cfg.DNSZone
-	if dnsZone == "" && cfg.CloudflareAPIToken != "" {
-		log.Warn("DNS_ZONE is empty but Cloudflare adapter is configured — DNS operations will fail. Set DNS_ZONE in config.")
+	dnsAdapter, err := createDNSAdapter(ctx, cfg)
+	if err != nil {
+		log.WithError(err).Fatal("failed to configure DNS adapter")
 	}
+	dnsZone := cfg.DNSZone
 
 	// Create business managers
 	domainManager := domain.NewManager(domainRepo, dkimRepo, dnsAdapter, evtsMan, dnsZone)
 	dkimManager := identity.NewDKIMManager(dkimRepo, domainRepo, dnsAdapter, evtsMan, dnsZone)
 	spfManager := identity.NewSPFManager(domainRepo, dnsAdapter, dnsZone)
 	dmarcManager := identity.NewDMARCManager(domainRepo, reputationSnapshotRepo, dnsAdapter, dnsZone)
-	repAggregator := reputation.NewAggregator(deliveryEventRepo, complaintEventRepo, dmarcRecordRepo, reputationSnapshotRepo, evtsMan)
+	repAggregator := reputation.NewAggregator(
+		deliveryEventRepo,
+		complaintEventRepo,
+		dmarcRecordRepo,
+		reputationSnapshotRepo,
+		domainRepo,
+		evtsMan,
+	)
 	actionExecutor := policy.NewActionExecutor(domainRepo, suppressionRepo, policyDecisionRepo, evtsMan)
-	policyManager := policy.NewManager(policyRepo, deliveryEventRepo, complaintEventRepo, dmarcRecordRepo, reputationSnapshotRepo, actionExecutor, cacheMan)
+	policyManager := policy.NewManager(
+		policyRepo,
+		deliveryEventRepo,
+		complaintEventRepo,
+		dmarcRecordRepo,
+		reputationSnapshotRepo,
+		actionExecutor,
+		cacheMan,
+	)
 	warmupManager := warmup.NewManager(warmupRepo, deliveryEventRepo, complaintEventRepo, cacheMan, evtsMan)
-	dmarcIngester := feedback.NewDMARCIngester(dmarcRecordRepo)
+	dmarcIngester := feedback.NewDMARCIngester(dmarcRecordRepo, domainRepo)
 	fblIngester := feedback.NewFBLIngester(complaintEventRepo, suppressionRepo, domainRepo)
+	fileStore, err := createFilesServiceClient(ctx, cfg)
+	if err != nil {
+		log.WithError(err).Warn("files service unavailable, mail storage APIs will fail until configured")
+	}
+	mailManager := mailbiz.NewManager(
+		mailMessageRepo,
+		messageAttachmentRepo,
+		fileStoreAdapter(fileStore),
+		smtprelay.New(cfg.SMTPRelayAddress, cfg.SMTPRelayUsername, cfg.SMTPRelayPassword),
+	)
 
 	// Suppress unused variable warnings for managers used only via handlers
 	_ = spfManager
@@ -110,14 +145,23 @@ func main() {
 		domainRepo, dkimRepo, poolRepo, ipRepo,
 		nodeRepo, policyRepo, warmupRepo, suppressionRepo, reputationSnapshotRepo,
 	)
-	agentServer := handlers.NewAgentServer(nodeRepo, domainRepo, suppressionRepo, deliveryEventRepo)
+	agentServer := handlers.NewAgentServer(nodeRepo, domainRepo, suppressionRepo, deliveryEventRepo, ipRepo, warmupRepo)
+	mailServer := handlers.NewMailServer(mailManager, cfg.MailIngressToken, cfg.MaxMessageBytes)
 
 	// Setup Connect RPC with interceptors
 	interceptors, authErr := setupInterceptors(ctx, svc, cfg.AllowInsecure)
 	if authErr != nil {
 		log.WithError(authErr).Fatal("authentication setup failed — set OIDC config or ALLOW_INSECURE=true")
 	}
-	mux := handlers.NewRouter(deliverabilityServer, agentServer, dmarcIngester, interceptors, cfg.WebhookSecret, dbPool)
+	mux := handlers.NewRouter(
+		deliverabilityServer,
+		agentServer,
+		mailServer,
+		dmarcIngester,
+		interceptors,
+		cfg.WebhookSecret,
+		dbPool,
+	)
 
 	// Build service options
 	serviceOpts := []frame.Option{
@@ -164,8 +208,8 @@ func main() {
 	)
 	go sched.Start(ctx)
 
-	if err := svc.Run(ctx, ""); err != nil {
-		log.WithError(err).Fatal("service exited with error")
+	if runErr := svc.Run(ctx, ""); runErr != nil {
+		log.WithError(runErr).Fatal("service exited with error")
 	}
 }
 
@@ -180,17 +224,55 @@ func handleMigration(ctx context.Context, dbManager datastore.Manager, cfg appco
 	return true
 }
 
-func createDNSAdapter(ctx context.Context, cfg appconfig.Config) dnsadapter.Adapter {
+func createDNSAdapter(_ context.Context, cfg appconfig.Config) (dnsadapter.Adapter, error) {
 	if cfg.CloudflareAPIToken != "" {
 		adapter, err := cloudflare.NewAdapter(cfg.CloudflareAPIToken)
 		if err != nil {
-			util.Log(ctx).WithError(err).Fatal("failed to create Cloudflare DNS adapter")
+			return nil, fmt.Errorf("create Cloudflare DNS adapter: %w", err)
 		}
-		return adapter
+		return adapter, nil
 	}
+	return nil, errors.New("no real DNS adapter configured")
+}
 
-	util.Log(ctx).Warn("no DNS adapter configured, using fake adapter")
-	return fake.NewAdapter()
+func createFilesServiceClient(ctx context.Context, cfg appconfig.Config) (*fileserviceadapter.Client, error) {
+	if cfg.FilesServiceURI == "" {
+		return nil, errors.New("FILES_SERVICE_URI not configured")
+	}
+	return fileserviceadapter.NewClient(ctx, cfg, common.ServiceTarget{
+		Endpoint:              cfg.FilesServiceURI,
+		WorkloadAPITargetPath: cfg.FilesServiceWorkloadAPITargetPath,
+	})
+}
+
+func fileStoreAdapter(client *fileserviceadapter.Client) mailbiz.FileStore {
+	if client == nil {
+		return nil
+	}
+	return filesStoreWrapper{client: client}
+}
+
+type filesStoreWrapper struct {
+	client *fileserviceadapter.Client
+}
+
+func (w filesStoreWrapper) Upload(ctx context.Context, req mailbiz.FileUpload) (*mailbiz.StoredFile, error) {
+	resp, err := w.client.Upload(ctx, fileserviceadapter.UploadRequest{
+		FileName:       req.FileName,
+		ContentType:    req.ContentType,
+		Content:        req.Content,
+		OrganizationID: req.OrganizationID,
+		Labels:         req.Labels,
+		IdempotencyKey: req.IdempotencyKey,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &mailbiz.StoredFile{
+		MediaID:    resp.MediaID,
+		ServerName: resp.ServerName,
+		ContentURI: resp.ContentURI,
+	}, nil
 }
 
 func setupInterceptors(ctx context.Context, svc *frame.Service, allowInsecure bool) ([]connect.Interceptor, error) {
@@ -200,7 +282,7 @@ func setupInterceptors(ctx context.Context, svc *frame.Service, allowInsecure bo
 			util.Log(ctx).Warn("RUNNING WITHOUT AUTHENTICATION — ALLOW_INSECURE is enabled")
 			return nil, nil
 		}
-		return nil, fmt.Errorf("SecurityManager not configured — set OIDC config or ALLOW_INSECURE=true")
+		return nil, errors.New("SecurityManager not configured — set OIDC config or ALLOW_INSECURE=true")
 	}
 
 	authenticator := sm.GetAuthenticator(ctx)
@@ -209,13 +291,15 @@ func setupInterceptors(ctx context.Context, svc *frame.Service, allowInsecure bo
 			util.Log(ctx).Warn("RUNNING WITHOUT AUTHENTICATION — authenticator unavailable, insecure mode enabled")
 			return nil, nil
 		}
-		return nil, fmt.Errorf("authenticator not available — check OIDC configuration or set ALLOW_INSECURE=true")
+		return nil, errors.New("authenticator not available — check OIDC configuration or set ALLOW_INSECURE=true")
 	}
 
 	interceptors, err := connectInterceptors.DefaultList(ctx, authenticator)
 	if err != nil {
 		if allowInsecure {
-			util.Log(ctx).WithError(err).Warn("failed to create auth interceptors, running without auth (insecure mode)")
+			util.Log(ctx).
+				WithError(err).
+				Warn("failed to create auth interceptors, running without auth (insecure mode)")
 			return nil, nil
 		}
 		return nil, fmt.Errorf("failed to create auth interceptors: %w", err)

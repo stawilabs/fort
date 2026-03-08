@@ -61,6 +61,8 @@ type ServiceResources struct {
 
 // CreateService initializes a frame service with all repositories and business
 // managers wired up, backed by a real PostgreSQL testcontainer.
+//
+//nolint:funlen // Integration test wiring intentionally mirrors the production service graph.
 func (bs *BaseTestSuite) CreateService(
 	t *testing.T,
 	depOpts *definition.DependencyOption,
@@ -131,11 +133,26 @@ func (bs *BaseTestSuite) CreateService(
 	dkimManager := identity.NewDKIMManager(dkimRepo, domainRepo, dnsAdapter, evtsMan, dnsZone)
 	spfManager := identity.NewSPFManager(domainRepo, dnsAdapter, dnsZone)
 	dmarcManager := identity.NewDMARCManager(domainRepo, reputationSnapshotRepo, dnsAdapter, dnsZone)
-	repAggregator := reputation.NewAggregator(deliveryEventRepo, complaintEventRepo, dmarcRecordRepo, reputationSnapshotRepo, evtsMan)
+	repAggregator := reputation.NewAggregator(
+		deliveryEventRepo,
+		complaintEventRepo,
+		dmarcRecordRepo,
+		reputationSnapshotRepo,
+		domainRepo,
+		evtsMan,
+	)
 	actionExecutor := policy.NewActionExecutor(domainRepo, suppressionRepo, policyDecisionRepo, evtsMan)
-	policyManager := policy.NewManager(policyRepo, deliveryEventRepo, complaintEventRepo, dmarcRecordRepo, reputationSnapshotRepo, actionExecutor, cacheMan)
+	policyManager := policy.NewManager(
+		policyRepo,
+		deliveryEventRepo,
+		complaintEventRepo,
+		dmarcRecordRepo,
+		reputationSnapshotRepo,
+		actionExecutor,
+		cacheMan,
+	)
 	warmupManager := warmup.NewManager(warmupRepo, deliveryEventRepo, complaintEventRepo, cacheMan, evtsMan)
-	dmarcIngester := feedback.NewDMARCIngester(dmarcRecordRepo)
+	dmarcIngester := feedback.NewDMARCIngester(dmarcRecordRepo, domainRepo)
 	fblIngester := feedback.NewFBLIngester(complaintEventRepo, suppressionRepo, domainRepo)
 
 	resources := &ServiceResources{

@@ -6,66 +6,63 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"time"
 
 	"github.com/pitabwire/util"
 
 	"github.com/antinvestor/stawi-email/apps/agent/service/upstream"
 )
 
+const postfixActionDunno = "DUNNO"
+
 // PolicyServer implements the Postfix policy delegation protocol over TCP.
 // CRITICAL: Default action on ANY error is DUNNO (graceful degradation — mail must not stop).
 type PolicyServer struct {
-	client *upstream.Client
-	addr   string
+	client      *upstream.Client
+	addr        string
+	idleTimeout time.Duration
+	sema        chan struct{}
 }
 
 // NewPolicyServer creates a new Postfix policy server.
-func NewPolicyServer(client *upstream.Client, port int) *PolicyServer {
+func NewPolicyServer(client *upstream.Client, port int, maxConcurrent int, idleTimeout time.Duration) *PolicyServer {
+	if maxConcurrent <= 0 {
+		maxConcurrent = 512
+	}
 	return &PolicyServer{
-		client: client,
-		addr:   fmt.Sprintf(":%d", port),
+		client:      client,
+		addr:        fmt.Sprintf(":%d", port),
+		idleTimeout: idleTimeout,
+		sema:        make(chan struct{}, maxConcurrent),
 	}
 }
 
 // Serve starts listening for Postfix policy delegation connections.
 // Blocks until ctx is cancelled.
 func (s *PolicyServer) Serve(ctx context.Context) error {
-	log := util.Log(ctx)
-
-	ln, err := net.Listen("tcp", s.addr)
-	if err != nil {
-		return fmt.Errorf("listen %s: %w", s.addr, err)
-	}
-	defer ln.Close()
-
-	log.Info("postfix policy server listening", "addr", s.addr)
-
-	go func() {
-		<-ctx.Done()
-		ln.Close()
-	}()
-
-	for {
-		conn, acceptErr := ln.Accept()
-		if acceptErr != nil {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			default:
-				log.WithError(acceptErr).Error("accept failed")
-				continue
-			}
-		}
-		go s.handleConnection(ctx, conn)
-	}
+	return serveConnections(
+		ctx,
+		s.addr,
+		"postfix policy server listening",
+		"rejecting connection: policy server at capacity",
+		s.sema,
+		s.handleConnection,
+	)
 }
 
 // handleConnection processes a single Postfix policy delegation session.
 // Protocol: key=value pairs separated by newlines, terminated by empty line.
-// Response: action=VALUE\n\n
+// Response: action=VALUE\n\n.
 func (s *PolicyServer) handleConnection(ctx context.Context, conn net.Conn) {
-	log := util.Log(ctx)
-	defer conn.Close()
+	defer func() {
+		if closeErr := conn.Close(); closeErr != nil {
+			return
+		}
+	}()
+	defer func() { <-s.sema }()
+	if s.idleTimeout > 0 {
+		_ = conn.SetDeadline(time.Now().Add(s.idleTimeout))
+	}
 
 	scanner := bufio.NewScanner(conn)
 	attrs := make(map[string]string)
@@ -75,21 +72,24 @@ func (s *PolicyServer) handleConnection(ctx context.Context, conn net.Conn) {
 		if line == "" {
 			// End of request — process and respond
 			action := s.processRequest(ctx, attrs)
-			fmt.Fprintf(conn, "action=%s\n\n", action)
+			writeLine(conn, fmt.Sprintf("action=%s\n\n", sanitizeResponseValue(action)))
+			if s.idleTimeout > 0 {
+				_ = conn.SetDeadline(time.Now().Add(s.idleTimeout))
+			}
 
 			// Reset for next request in same connection
 			attrs = make(map[string]string)
 			continue
 		}
 
-		parts := strings.SplitN(line, "=", 2)
-		if len(parts) == 2 {
-			attrs[parts[0]] = parts[1]
+		key, value, ok := strings.Cut(line, "=")
+		if ok {
+			attrs[key] = value
 		}
 	}
 
-	if err := scanner.Err(); err != nil {
-		log.WithError(err).Debug("policy connection read error")
+	if scanErr := scanner.Err(); scanErr != nil {
+		util.Log(ctx).WithError(scanErr).Debug("policy connection read error")
 	}
 }
 
@@ -108,7 +108,7 @@ func (s *PolicyServer) processRequest(ctx context.Context, attrs map[string]stri
 	if err != nil {
 		log.WithError(err).Warn("policy check failed, returning DUNNO",
 			"sender", sender, "recipient", recipient)
-		return "DUNNO"
+		return postfixActionDunno
 	}
 
 	// Map control plane actions to Postfix actions
@@ -117,9 +117,9 @@ func (s *PolicyServer) processRequest(ctx context.Context, attrs map[string]stri
 		return fmt.Sprintf("REJECT %s", reason)
 	case "DEFER":
 		return fmt.Sprintf("DEFER_IF_PERMIT %s", reason)
-	case "DUNNO":
-		return "DUNNO"
+	case postfixActionDunno:
+		return postfixActionDunno
 	default:
-		return "DUNNO"
+		return postfixActionDunno
 	}
 }

@@ -4,10 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/pitabwire/frame/datastore"
 	"github.com/pitabwire/frame/datastore/pool"
 	"github.com/pitabwire/frame/workerpool"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 )
 
 // MTANodeRepository handles database operations for MTANode.

@@ -3,8 +3,9 @@ package isp_test
 import (
 	"testing"
 
-	"github.com/antinvestor/stawi-email/pkg/isp"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/antinvestor/stawi-email/pkg/isp"
 )
 
 func TestClassify(t *testing.T) {

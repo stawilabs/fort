@@ -3,8 +3,9 @@ package blocklist_test
 import (
 	"testing"
 
-	"github.com/antinvestor/stawi-email/adapters/external/blocklist"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/antinvestor/stawi-email/adapters/external/blocklist"
 )
 
 func TestIsListed(t *testing.T) {

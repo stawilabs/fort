@@ -15,19 +15,19 @@ import (
 //	                 +-> VERIFICATION_FAILED        +-> ACTIVE (on resolve)
 type SendingDomain struct {
 	data.BaseModel
-	Domain          string       `gorm:"type:varchar(255);not null;uniqueIndex:idx_tenant_domain"`
-	State           string       `gorm:"type:varchar(30);not null;default:'CREATED'"`
-	SPFRecord       string       `gorm:"type:text"`
+	Domain          string `gorm:"type:varchar(255);not null;uniqueIndex:idx_tenant_domain"`
+	State           string `gorm:"type:varchar(30);not null;default:'CREATED'"`
+	SPFRecord       string `gorm:"type:text"`
 	SPFLookupCount  int
 	SPFVerifiedAt   *time.Time
-	DMARCPolicy     string       `gorm:"type:varchar(20);default:'none'"`
-	DMARCPct        int          `gorm:"default:100"`
-	DMARCRUA        string       `gorm:"type:varchar(255)"`
+	DMARCPolicy     string `gorm:"type:varchar(20);default:'none'"`
+	DMARCPct        int    `gorm:"default:100"`
+	DMARCRUA        string `gorm:"type:varchar(255)"`
 	DMARCVerifiedAt *time.Time
 	Properties      data.JSONMap `gorm:"type:jsonb;default:'{}'"`
 }
 
 func (SendingDomain) TableName() string { return "sending_domains" }
 
-func (sd *SendingDomain) IsActive() bool    { return sd.State == "ACTIVE" }
-func (sd *SendingDomain) IsSuspended() bool { return sd.State == "SUSPENDED" }
+func (sd SendingDomain) IsActive() bool    { return sd.State == "ACTIVE" }
+func (sd SendingDomain) IsSuspended() bool { return sd.State == "SUSPENDED" }

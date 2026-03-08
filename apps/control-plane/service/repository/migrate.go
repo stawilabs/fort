@@ -16,6 +16,6 @@ func Migrate(ctx context.Context, dbManager datastore.Manager, migrationPath str
 	return dbManager.Migrate(ctx, dbPool, migrationPath,
 		&models.SendingDomain{}, &models.DKIMKey{}, &models.IPPool{}, &models.IPAddress{},
 		&models.MTANode{}, &models.Policy{}, &models.WarmupPlan{}, &models.DNSProvider{},
-		&models.Suppression{}, &models.Tenant{},
+		&models.Suppression{}, &models.Tenant{}, &models.MailMessage{}, &models.MessageAttachment{},
 	)
 }

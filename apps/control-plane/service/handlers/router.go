@@ -5,16 +5,17 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 
 	"connectrpc.com/connect"
 
+	"github.com/pitabwire/frame/datastore/pool"
+
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/feedback"
 	"github.com/antinvestor/stawi-email/gen/go/deliverability/v1/deliverabilityv1connect"
-	"github.com/pitabwire/frame/datastore/pool"
 )
 
 const maxWebhookBodySize = 10 * 1024 * 1024 // 10MB
@@ -23,6 +24,7 @@ const maxWebhookBodySize = 10 * 1024 * 1024 // 10MB
 func NewRouter(
 	deliverabilityServer *DeliverabilityServer,
 	agentServer *AgentServer,
+	mailServer *MailServer,
 	dmarcIngester *feedback.DMARCIngester,
 	interceptors []connect.Interceptor,
 	webhookSecret string,
@@ -50,6 +52,11 @@ func NewRouter(
 
 	// REST webhook endpoints
 	mux.HandleFunc("/webhooks/dmarc-report", dmarcReportWebhook(dmarcIngester, webhookSecret))
+	if mailServer != nil {
+		mux.HandleFunc("/v1/messages/inbound", mailServer.inbound)
+		mux.HandleFunc("/v1/messages/outbound", mailServer.outbound)
+		mux.HandleFunc("/v1/messages/", mailServer.getMessage)
+	}
 
 	// Health check
 	mux.HandleFunc("/health", healthCheck(dbPool))
@@ -100,8 +107,7 @@ func dmarcReportWebhook(ingester *feedback.DMARCIngester, secret string) http.Ha
 			return
 		}
 
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprintf(w, "processed %d records", count)
+		writeJSON(w, http.StatusOK, map[string]int{"processed_records": count})
 	}
 }
 
@@ -119,23 +125,21 @@ func healthCheck(dbPool pool.Pool) http.HandlerFunc {
 			status["database"] = "ok"
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(httpCode)
-		json.NewEncoder(w).Encode(status)
+		writeJSON(w, httpCode, status)
 	}
 }
 
 func checkDB(ctx context.Context, dbPool pool.Pool) error {
 	if dbPool == nil {
-		return fmt.Errorf("database pool not configured")
+		return errors.New("database pool not configured")
 	}
 	db := dbPool.DB(ctx, true)
 	sqlDB, err := db.DB()
 	if err != nil {
 		return fmt.Errorf("get sql.DB: %w", err)
 	}
-	if err := sqlDB.PingContext(ctx); err != nil {
-		return fmt.Errorf("ping: %w", err)
+	if pingErr := sqlDB.PingContext(ctx); pingErr != nil {
+		return fmt.Errorf("ping: %w", pingErr)
 	}
 	return nil
 }

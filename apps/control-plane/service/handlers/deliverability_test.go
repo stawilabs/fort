@@ -7,6 +7,7 @@ import (
 	"github.com/pitabwire/frame/frametests/definition"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
 
@@ -95,5 +96,77 @@ func (s *HandlersTestSuite) TestGetSystemHealth() {
 		require.NoError(t, err)
 		require.NotNil(t, resp.Msg)
 		require.Equal(t, int32(0), resp.Msg.GetTotalDomains())
+	})
+}
+
+func (s *HandlersTestSuite) TestCreatePolicyPersistsConditionsAndActions() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		_, ctx, res := s.CreateService(t, dep)
+
+		server := handlers.NewDeliverabilityServer(
+			res.DomainManager, res.DKIMManager, res.SPFManager, res.DMARCManager,
+			res.RepAggregator, res.WarmupManager,
+			res.DomainRepo, res.DKIMRepo, res.PoolRepo, res.IPRepo,
+			res.NodeRepo, res.PolicyRepo, res.WarmupRepo, res.SuppressionRepo, res.ReputationSnapshotRepo,
+		)
+
+		conditions, err := structpb.NewStruct(map[string]any{
+			"type":     "leaf",
+			"field":    "bounce_rate",
+			"operator": "gt",
+			"value":    0.05,
+		})
+		require.NoError(t, err)
+		actions, err := structpb.NewStruct(map[string]any{
+			"type": "pause_domain",
+		})
+		require.NoError(t, err)
+
+		resp, err := server.CreatePolicy(ctx, connect.NewRequest(&deliverabilityv1.CreatePolicyRequest{
+			Name:            "pause-on-bounce",
+			Priority:        10,
+			CooldownSeconds: 60,
+			Conditions:      conditions,
+			Actions:         actions,
+		}))
+		require.NoError(t, err)
+		require.NotEmpty(t, resp.Msg.GetData().GetId())
+
+		stored, err := res.PolicyRepo.GetByID(ctx, resp.Msg.GetData().GetId())
+		require.NoError(t, err)
+		require.Equal(t, "bounce_rate", stored.Conditions["field"])
+		require.Equal(t, "pause_domain", stored.Actions["type"])
+	})
+}
+
+func (s *HandlersTestSuite) TestRegisterNodeUpsertsByHostname() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		_, ctx, res := s.CreateService(t, dep)
+
+		server := handlers.NewDeliverabilityServer(
+			res.DomainManager, res.DKIMManager, res.SPFManager, res.DMARCManager,
+			res.RepAggregator, res.WarmupManager,
+			res.DomainRepo, res.DKIMRepo, res.PoolRepo, res.IPRepo,
+			res.NodeRepo, res.PolicyRepo, res.WarmupRepo, res.SuppressionRepo, res.ReputationSnapshotRepo,
+		)
+
+		first, err := server.RegisterNode(ctx, connect.NewRequest(&deliverabilityv1.RegisterNodeRequest{
+			NodeType:  "postfix",
+			Hostname:  "mx-1.example.test",
+			AgentPort: 10025,
+		}))
+		require.NoError(t, err)
+
+		second, err := server.RegisterNode(ctx, connect.NewRequest(&deliverabilityv1.RegisterNodeRequest{
+			NodeType:  "postfix",
+			Hostname:  "mx-1.example.test",
+			AgentPort: 10026,
+		}))
+		require.NoError(t, err)
+		require.Equal(t, first.Msg.GetData().GetId(), second.Msg.GetData().GetId())
+
+		stored, err := res.NodeRepo.GetByID(ctx, first.Msg.GetData().GetId())
+		require.NoError(t, err)
+		require.Equal(t, 10026, stored.AgentPort)
 	})
 }

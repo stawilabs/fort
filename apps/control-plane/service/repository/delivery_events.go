@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/pitabwire/frame/datastore"
 	"github.com/pitabwire/frame/datastore/pool"
 	"github.com/pitabwire/frame/workerpool"
 	"gorm.io/gorm/clause"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 )
 
 // DeliveryEventRepository handles database operations for DeliveryEvent.
@@ -25,6 +26,8 @@ type DeliveryEventRepository interface {
 type deliveryEventRepository struct {
 	datastore.BaseRepository[*models.DeliveryEvent]
 }
+
+const maxDistinctIPResults = 50
 
 func NewDeliveryEventRepository(ctx context.Context, dbPool pool.Pool, wm workerpool.Manager) DeliveryEventRepository {
 	return &deliveryEventRepository{
@@ -50,63 +53,77 @@ func (r *deliveryEventRepository) GetBounceRate(ctx context.Context, domain stri
 	return r.getRate(ctx, domain, since, "bounced")
 }
 
-func (r *deliveryEventRepository) GetDeferralRate(ctx context.Context, domain string, since time.Time) (float64, error) {
+func (r *deliveryEventRepository) GetDeferralRate(
+	ctx context.Context,
+	domain string,
+	since time.Time,
+) (float64, error) {
 	return r.getRate(ctx, domain, since, "deferred")
 }
 
-func (r *deliveryEventRepository) getRate(ctx context.Context, domain string, since time.Time, status string) (float64, error) {
-	var result struct {
-		Total   int64
-		Matched int64
-	}
+func (r *deliveryEventRepository) getRate(
+	ctx context.Context,
+	domain string,
+	since time.Time,
+	status string,
+) (float64, error) {
+	db := r.Pool().DB(ctx, true).
+		Model(&models.DeliveryEvent{}).
+		Where("sender_domain = ? AND timestamp >= ?", domain, since)
 
-	err := r.Pool().DB(ctx, true).Raw(`
-		SELECT
-			COUNT(*) AS total,
-			COUNT(*) FILTER (WHERE status = ?) AS matched
-		FROM delivery_events
-		WHERE sender_domain = ? AND timestamp >= ?`,
-		status, domain, since,
-	).Scan(&result).Error
-	if err != nil {
+	var total int64
+	if err := db.Count(&total).Error; err != nil {
 		return 0, fmt.Errorf("get rate for %s: %w", status, err)
 	}
 
-	if result.Total == 0 {
+	if total == 0 {
 		return 0, nil
 	}
-	return float64(result.Matched) / float64(result.Total), nil
+
+	var matched int64
+	if err := db.Where("status = ?", status).Count(&matched).Error; err != nil {
+		return 0, fmt.Errorf("get matched rate for %s: %w", status, err)
+	}
+
+	return float64(matched) / float64(total), nil
 }
 
-func (r *deliveryEventRepository) GetDistinctIPsByDomain(ctx context.Context, domain string, since time.Time) ([]string, error) {
+func (r *deliveryEventRepository) GetDistinctIPsByDomain(
+	ctx context.Context,
+	domain string,
+	since time.Time,
+) ([]string, error) {
 	var ips []string
-	err := r.Pool().DB(ctx, true).Raw(`
-		SELECT DISTINCT ip FROM delivery_events
-		WHERE sender_domain = ? AND timestamp >= ? AND ip != ''
-		LIMIT 50`,
-		domain, since,
-	).Scan(&ips).Error
+	err := r.Pool().DB(ctx, true).
+		Model(&models.DeliveryEvent{}).
+		Distinct("ip").
+		Where("sender_domain = ? AND timestamp >= ? AND ip != ''", domain, since).
+		Limit(maxDistinctIPResults).
+		Pluck("ip", &ips).Error
 	if err != nil {
 		return nil, fmt.Errorf("get distinct IPs: %w", err)
 	}
 	return ips, nil
 }
 
-func (r *deliveryEventRepository) GetSendCountByISP(ctx context.Context, domain string, since time.Time) (map[string]int64, error) {
+func (r *deliveryEventRepository) GetSendCountByISP(
+	ctx context.Context,
+	domain string,
+	since time.Time,
+) (map[string]int64, error) {
 	type row struct {
 		RecipientDomain string
 		Count           int64
 	}
 
 	var rows []row
-	err := r.Pool().DB(ctx, true).Raw(`
-		SELECT recipient_domain, COUNT(*) AS count
-		FROM delivery_events
-		WHERE sender_domain = ? AND timestamp >= ?
-		GROUP BY recipient_domain
-		ORDER BY count DESC`,
-		domain, since,
-	).Scan(&rows).Error
+	err := r.Pool().DB(ctx, true).
+		Model(&models.DeliveryEvent{}).
+		Select("recipient_domain, COUNT(*) AS count").
+		Where("sender_domain = ? AND timestamp >= ?", domain, since).
+		Group("recipient_domain").
+		Order("count DESC").
+		Scan(&rows).Error
 	if err != nil {
 		return nil, fmt.Errorf("get send count by ISP: %w", err)
 	}

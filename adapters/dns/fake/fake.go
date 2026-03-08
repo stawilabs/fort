@@ -81,10 +81,11 @@ func (a *Adapter) GetRecord(_ context.Context, zone, name, recordType string) (*
 
 	if zoneRecords, ok := a.records[zone]; ok {
 		key := a.recordKey(name, recordType)
-		if r, ok := zoneRecords[key]; ok {
-			return &r, nil
+		if record, exists := zoneRecords[key]; exists {
+			return &record, nil
 		}
 	}
+	//nolint:nilnil // Missing DNS records are represented as a nil record with no error.
 	return nil, nil
 }
 

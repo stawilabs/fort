@@ -1,5 +1,16 @@
 package reputation
 
+const (
+	reputationScoreMax          = 100.0
+	blocklistHitPenaltySingle   = 50.0
+	blocklistHitPenaltyDouble   = 25.0
+	blocklistHitCountDouble     = 2
+	scoreBandExcellentThreshold = 90.0
+	scoreBandGoodThreshold      = 75.0
+	scoreBandFairThreshold      = 50.0
+	scoreBandPoorThreshold      = 25.0
+)
+
 // Weights for reputation score components.
 const (
 	WeightBounceRate    = 0.25
@@ -26,21 +37,21 @@ type Signals struct {
 // Higher is better.
 func ComputeScore(s Signals) float64 {
 	// Invert rates where lower is better (convert to "goodness" scores)
-	bounceGoodness := (1 - s.BounceRate) * 100
-	deferralGoodness := (1 - s.DeferralRate) * 100
-	complaintGoodness := (1 - s.ComplaintRate) * 100
-	dkimGoodness := s.DKIMPassRate * 100
-	spfGoodness := s.SPFPassRate * 100
+	bounceGoodness := (1 - s.BounceRate) * reputationScoreMax
+	deferralGoodness := (1 - s.DeferralRate) * reputationScoreMax
+	complaintGoodness := (1 - s.ComplaintRate) * reputationScoreMax
+	dkimGoodness := s.DKIMPassRate * reputationScoreMax
+	spfGoodness := s.SPFPassRate * reputationScoreMax
 
 	// Blocklist hits: 0 = 100, 1 = 50, 2 = 25, 3+ = 0
 	var blocklistGoodness float64
-	switch {
-	case s.BlocklistHits == 0:
-		blocklistGoodness = 100
-	case s.BlocklistHits == 1:
-		blocklistGoodness = 50
-	case s.BlocklistHits == 2:
-		blocklistGoodness = 25
+	switch s.BlocklistHits {
+	case 0:
+		blocklistGoodness = reputationScoreMax
+	case 1:
+		blocklistGoodness = blocklistHitPenaltySingle
+	case blocklistHitCountDouble:
+		blocklistGoodness = blocklistHitPenaltyDouble
 	default:
 		blocklistGoodness = 0
 	}
@@ -57,8 +68,8 @@ func ComputeScore(s Signals) float64 {
 	if score < 0 {
 		score = 0
 	}
-	if score > 100 {
-		score = 100
+	if score > reputationScoreMax {
+		score = reputationScoreMax
 	}
 	return score
 }
@@ -66,13 +77,13 @@ func ComputeScore(s Signals) float64 {
 // ScoreToBand maps a numeric score to a band label.
 func ScoreToBand(score float64) string {
 	switch {
-	case score >= 90:
+	case score >= scoreBandExcellentThreshold:
 		return "excellent"
-	case score >= 75:
+	case score >= scoreBandGoodThreshold:
 		return "good"
-	case score >= 50:
+	case score >= scoreBandFairThreshold:
 		return "fair"
-	case score >= 25:
+	case score >= scoreBandPoorThreshold:
 		return "poor"
 	default:
 		return "critical"

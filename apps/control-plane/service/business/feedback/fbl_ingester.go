@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/pitabwire/util"
+
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
 	"github.com/antinvestor/stawi-email/pkg/arf"
 	"github.com/antinvestor/stawi-email/pkg/isp"
-	"github.com/pitabwire/util"
 )
 
 // FBLIngester processes Abuse Reporting Format (ARF) feedback loop reports.
@@ -64,8 +65,8 @@ func (i *FBLIngester) ProcessARF(ctx context.Context, data []byte) error {
 		Timestamp:    time.Now(),
 	}
 
-	if err := i.complaintEventRepo.Create(ctx, complaint); err != nil {
-		return fmt.Errorf("insert complaint event: %w", err)
+	if createErr := i.complaintEventRepo.Create(ctx, complaint); createErr != nil {
+		return fmt.Errorf("insert complaint event: %w", createErr)
 	}
 
 	// Add original recipient to suppression list
@@ -77,8 +78,8 @@ func (i *FBLIngester) ProcessARF(ctx context.Context, data []byte) error {
 			SourceID: report.FeedbackType,
 		}
 
-		if err := i.suppressionRepo.AddSuppression(ctx, suppression); err != nil {
-			log.WithError(err).Error("failed to add suppression",
+		if suppressErr := i.suppressionRepo.AddSuppression(ctx, suppression); suppressErr != nil {
+			log.WithError(suppressErr).Error("failed to add suppression",
 				"email", report.OriginalTo)
 		}
 	}

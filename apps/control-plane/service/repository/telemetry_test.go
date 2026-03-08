@@ -28,9 +28,31 @@ func (s *TelemetryTestSuite) TestInsertAndQueryDeliveryEvents() {
 
 		// Insert delivery events
 		events := []*models.DeliveryEvent{
-			{MTANodeID: "node-1", QueueID: "q1", SenderDomain: "test.com", RecipientDomain: "gmail.com", Status: "sent", Timestamp: now},
-			{MTANodeID: "node-1", QueueID: "q2", SenderDomain: "test.com", RecipientDomain: "gmail.com", Status: "sent", Timestamp: now},
-			{MTANodeID: "node-1", QueueID: "q3", SenderDomain: "test.com", RecipientDomain: "gmail.com", Status: "bounced", DSNCode: "5.1.1", Timestamp: now},
+			{
+				MTANodeID:       "node-1",
+				QueueID:         "q1",
+				SenderDomain:    "test.com",
+				RecipientDomain: "gmail.com",
+				Status:          "sent",
+				Timestamp:       now,
+			},
+			{
+				MTANodeID:       "node-1",
+				QueueID:         "q2",
+				SenderDomain:    "test.com",
+				RecipientDomain: "gmail.com",
+				Status:          "sent",
+				Timestamp:       now,
+			},
+			{
+				MTANodeID:       "node-1",
+				QueueID:         "q3",
+				SenderDomain:    "test.com",
+				RecipientDomain: "gmail.com",
+				Status:          "bounced",
+				DSNCode:         "5.1.1",
+				Timestamp:       now,
+			},
 		}
 
 		for _, evt := range events {

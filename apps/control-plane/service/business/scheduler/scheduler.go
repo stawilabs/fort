@@ -5,23 +5,32 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/pitabwire/frame/datastore/pool"
+	"github.com/pitabwire/util"
+
 	"github.com/antinvestor/stawi-email/adapters/external/blocklist"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/identity"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/warmup"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	"github.com/pitabwire/frame/datastore/pool"
-	"github.com/pitabwire/util"
+)
+
+const (
+	dkimCheckEvery      = 6 * time.Hour
+	partitionEvery      = 24 * time.Hour
+	staleNodeCheckEvery = 5 * time.Minute
+	warmupAdvanceEvery  = 24 * time.Hour
+	staleNodeThreshold  = 10 * time.Minute
 )
 
 // Scheduler runs periodic background tasks for the control plane.
 type Scheduler struct {
-	dkimManager  *identity.DKIMManager
-	warmupMgr    *warmup.Manager
-	domainRepo   repository.DomainRepository
-	ipRepo       repository.IPAddressRepository
-	nodeRepo     repository.MTANodeRepository
-	warmupRepo   repository.WarmupPlanRepository
-	dbPool       pool.Pool
+	dkimManager *identity.DKIMManager
+	warmupMgr   *warmup.Manager
+	domainRepo  repository.DomainRepository
+	ipRepo      repository.IPAddressRepository
+	nodeRepo    repository.MTANodeRepository
+	warmupRepo  repository.WarmupPlanRepository
+	dbPool      pool.Pool
 
 	blocklistCheckInterval time.Duration
 	dkimCheckInterval      time.Duration
@@ -50,10 +59,10 @@ func NewScheduler(
 		warmupRepo:             warmupRepo,
 		dbPool:                 dbPool,
 		blocklistCheckInterval: time.Duration(blocklistCheckIntervalMin) * time.Minute,
-		dkimCheckInterval:      6 * time.Hour,
-		partitionInterval:      24 * time.Hour,
-		staleNodeInterval:      5 * time.Minute,
-		warmupAdvanceInterval:  24 * time.Hour,
+		dkimCheckInterval:      dkimCheckEvery,
+		partitionInterval:      partitionEvery,
+		staleNodeInterval:      staleNodeCheckEvery,
+		warmupAdvanceInterval:  warmupAdvanceEvery,
 	}
 }
 
@@ -69,7 +78,12 @@ func (s *Scheduler) Start(ctx context.Context) {
 	go s.runPeriodic(ctx, "warmup_advance", s.warmupAdvanceInterval, s.advanceWarmupPlans)
 }
 
-func (s *Scheduler) runPeriodic(ctx context.Context, name string, interval time.Duration, fn func(context.Context) error) {
+func (s *Scheduler) runPeriodic(
+	ctx context.Context,
+	name string,
+	interval time.Duration,
+	fn func(context.Context) error,
+) {
 	log := util.Log(ctx)
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -97,14 +111,20 @@ func (s *Scheduler) checkDKIMRotations(ctx context.Context) error {
 	}
 
 	for _, domain := range domains {
-		needed, reason, err := s.dkimManager.CheckRotationNeeded(ctx, domain.GetID())
-		if err != nil {
-			log.WithError(err).Error("check rotation needed failed", "domain", domain.Domain)
+		needed, reason, checkErr := s.dkimManager.CheckRotationNeeded(ctx, domain.GetID())
+		if checkErr != nil {
+			log.WithError(checkErr).Error("check rotation needed failed", "domain", domain.Domain)
 			continue
 		}
 		if needed {
 			log.Info("DKIM rotation needed", "domain", domain.Domain, "reason", reason)
-			if emitErr := s.dkimManager.EmitRotationNeeded(ctx, domain.GetID(), domain.Domain, "", reason); emitErr != nil {
+			if emitErr := s.dkimManager.EmitRotationNeeded(
+				ctx,
+				domain.GetID(),
+				domain.Domain,
+				"",
+				reason,
+			); emitErr != nil {
 				log.WithError(emitErr).Error("failed to emit rotation needed event", "domain", domain.Domain)
 			}
 		}
@@ -184,7 +204,7 @@ func (s *Scheduler) detectStaleNodes(ctx context.Context) error {
 		return fmt.Errorf("list active nodes: %w", err)
 	}
 
-	staleThreshold := time.Now().Add(-10 * time.Minute)
+	staleThreshold := time.Now().Add(-staleNodeThreshold)
 	for _, node := range nodes {
 		if node.LastSeen != nil && node.LastSeen.Before(staleThreshold) {
 			log.Warn("stale MTA node detected",
@@ -208,8 +228,8 @@ func (s *Scheduler) advanceWarmupPlans(ctx context.Context) error {
 	}
 
 	for _, plan := range plans {
-		if err := s.warmupMgr.AdvanceDay(ctx, plan.GetID()); err != nil {
-			log.WithError(err).Warn("warmup advance failed", "plan_id", plan.GetID())
+		if advanceErr := s.warmupMgr.AdvanceDay(ctx, plan.GetID()); advanceErr != nil {
+			log.WithError(advanceErr).Warn("warmup advance failed", "plan_id", plan.GetID())
 		}
 	}
 

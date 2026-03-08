@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"golang.org/x/oauth2/google"
 	"google.golang.org/api/gmailpostmastertools/v1"
 	"google.golang.org/api/option"
 )
@@ -16,13 +15,11 @@ type Client struct {
 
 // NewClient creates a Google Postmaster Tools client using service account credentials.
 func NewClient(ctx context.Context, credentialsJSON []byte) (*Client, error) {
-	creds, err := google.CredentialsFromJSON(ctx, credentialsJSON,
-		gmailpostmastertools.PostmasterReadonlyScope)
-	if err != nil {
-		return nil, fmt.Errorf("parsing credentials: %w", err)
-	}
-
-	svc, err := gmailpostmastertools.NewService(ctx, option.WithCredentials(creds))
+	svc, err := gmailpostmastertools.NewService(
+		ctx,
+		option.WithAuthCredentialsJSON(option.ServiceAccount, credentialsJSON),
+		option.WithScopes(gmailpostmastertools.PostmasterReadonlyScope),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("creating postmaster service: %w", err)
 	}

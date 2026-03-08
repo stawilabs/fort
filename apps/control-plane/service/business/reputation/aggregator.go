@@ -5,13 +5,16 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/pitabwire/frame/events"
+	"github.com/pitabwire/util"
+
 	"github.com/antinvestor/stawi-email/adapters/external/blocklist"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
 	internalevents "github.com/antinvestor/stawi-email/internal/events"
-	"github.com/pitabwire/frame/events"
-	"github.com/pitabwire/util"
 )
+
+const aggregatorLookback = 24 * time.Hour
 
 // Aggregator computes and stores reputation snapshots.
 type Aggregator struct {
@@ -19,6 +22,7 @@ type Aggregator struct {
 	complaintEventRepo     repository.ComplaintEventRepository
 	dmarcRecordRepo        repository.DMARCRecordRepository
 	reputationSnapshotRepo repository.ReputationSnapshotRepository
+	domainRepo             repository.DomainRepository
 	eventsMan              events.Manager
 	lookback               time.Duration
 }
@@ -29,6 +33,7 @@ func NewAggregator(
 	complaintEventRepo repository.ComplaintEventRepository,
 	dmarcRecordRepo repository.DMARCRecordRepository,
 	reputationSnapshotRepo repository.ReputationSnapshotRepository,
+	domainRepo repository.DomainRepository,
 	eventsMan events.Manager,
 ) *Aggregator {
 	return &Aggregator{
@@ -36,8 +41,9 @@ func NewAggregator(
 		complaintEventRepo:     complaintEventRepo,
 		dmarcRecordRepo:        dmarcRecordRepo,
 		reputationSnapshotRepo: reputationSnapshotRepo,
+		domainRepo:             domainRepo,
 		eventsMan:              eventsMan,
-		lookback:               24 * time.Hour, // 24-hour window for rate calculations
+		lookback:               aggregatorLookback,
 	}
 }
 
@@ -103,6 +109,9 @@ func (a *Aggregator) ComputeAndStore(ctx context.Context, domain string) (*model
 		BlocklistHits: blocklistHits,
 		ComputedAt:    time.Now(),
 	}
+	if sd, lookupErr := a.domainRepo.GetByDomain(ctx, domain); lookupErr == nil && sd.GetID() != "" {
+		snapshot.TenantID = sd.TenantID
+	}
 
 	// Fetch previous snapshot BEFORE inserting new one to get accurate oldScore
 	oldSnapshot, _ := a.reputationSnapshotRepo.GetLatestByDomain(ctx, domain)
@@ -111,11 +120,12 @@ func (a *Aggregator) ComputeAndStore(ctx context.Context, domain string) (*model
 		oldScore = oldSnapshot.Score
 	}
 
-	if err := a.reputationSnapshotRepo.Create(ctx, snapshot); err != nil {
-		return nil, fmt.Errorf("insert reputation snapshot: %w", err)
+	if createErr := a.reputationSnapshotRepo.Create(ctx, snapshot); createErr != nil {
+		return nil, fmt.Errorf("insert reputation snapshot: %w", createErr)
 	}
 
 	if emitErr := a.eventsMan.Emit(ctx, internalevents.ReputationUpdated, &internalevents.ReputationUpdatedPayload{
+		TenantID: snapshot.TenantID,
 		Domain:   domain,
 		OldScore: oldScore,
 		NewScore: score,
@@ -165,9 +175,9 @@ func (a *Aggregator) checkBlocklists(ctx context.Context, domain string, since t
 
 	totalHits := 0
 	for _, ip := range ips {
-		results, err := blocklist.CheckIP(ctx, ip, nil)
-		if err != nil {
-			log.WithError(err).Debug("blocklist check failed", "ip", ip)
+		results, checkErr := blocklist.CheckIP(ctx, ip, nil)
+		if checkErr != nil {
+			log.WithError(checkErr).Debug("blocklist check failed", "ip", ip)
 			continue
 		}
 		if blocklist.IsListed(results) {

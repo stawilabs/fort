@@ -5,8 +5,9 @@ import (
 
 	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 )
 
 // --- SendingDomain converters ---
@@ -22,10 +23,10 @@ func domainToProto(sd *models.SendingDomain) *deliverabilityv1.SendingDomain {
 		Domain:         sd.Domain,
 		State:          domainStateToProto(sd.State),
 		SpfRecord:      sd.SPFRecord,
-		SpfLookupCount: int32(sd.SPFLookupCount),
+		SpfLookupCount: toInt32(sd.SPFLookupCount),
 		SpfVerified:    sd.SPFVerifiedAt != nil,
 		DmarcPolicy:    sd.DMARCPolicy,
-		DmarcPct:       int32(sd.DMARCPct),
+		DmarcPct:       toInt32(sd.DMARCPct),
 		DmarcRua:       sd.DMARCRUA,
 		DmarcVerified:  sd.DMARCVerifiedAt != nil,
 		CreatedAt:      timestamppb.New(sd.CreatedAt),
@@ -39,11 +40,13 @@ func domainStateToProto(state string) deliverabilityv1.DomainState {
 		return deliverabilityv1.DomainState_DOMAIN_STATE_CREATED
 	case "PENDING_VERIFICATION":
 		return deliverabilityv1.DomainState_DOMAIN_STATE_PENDING_VERIFICATION
-	case "ACTIVE":
+	case stateActive:
 		return deliverabilityv1.DomainState_DOMAIN_STATE_ACTIVE
 	case "SUSPENDED":
 		return deliverabilityv1.DomainState_DOMAIN_STATE_SUSPENDED
 	case "VERIFICATION_FAILED":
+		return deliverabilityv1.DomainState_DOMAIN_STATE_VERIFICATION_FAILED
+	case "DNS_ERROR":
 		return deliverabilityv1.DomainState_DOMAIN_STATE_VERIFICATION_FAILED
 	default:
 		return deliverabilityv1.DomainState_DOMAIN_STATE_UNSPECIFIED
@@ -81,7 +84,7 @@ func dkimStateToProto(state string) deliverabilityv1.DKIMKeyState {
 		return deliverabilityv1.DKIMKeyState_DKIM_KEY_STATE_GENERATED
 	case "PROPAGATING":
 		return deliverabilityv1.DKIMKeyState_DKIM_KEY_STATE_PROPAGATING
-	case "ACTIVE":
+	case stateActive:
 		return deliverabilityv1.DKIMKeyState_DKIM_KEY_STATE_ACTIVE
 	case "RETIRING":
 		return deliverabilityv1.DKIMKeyState_DKIM_KEY_STATE_RETIRING
@@ -124,7 +127,7 @@ func ipAddressToProto(ip *models.IPAddress) *deliverabilityv1.IPAddress {
 		Ip:          ip.IP,
 		PtrRecord:   ip.PTRRecord,
 		WarmupState: warmupStateToProto(ip.WarmupState),
-		WarmupDay:   int32(ip.WarmupDay),
+		WarmupDay:   toInt32(ip.WarmupDay),
 		CreatedAt:   timestamppb.New(ip.CreatedAt),
 	}
 }
@@ -158,7 +161,7 @@ func warmupPlanToProto(plan *models.WarmupPlan) *deliverabilityv1.WarmupPlan {
 		PoolId:     plan.PoolID,
 		DomainId:   plan.DomainID,
 		State:      warmupStateToProto(plan.State),
-		CurrentDay: int32(plan.CurrentDay),
+		CurrentDay: toInt32(plan.CurrentDay),
 		CreatedAt:  timestamppb.New(plan.CreatedAt),
 	}
 }
@@ -174,8 +177,8 @@ func policyToProto(pol *models.Policy) *deliverabilityv1.Policy {
 		Id:              pol.GetID(),
 		TenantId:        pol.TenantID,
 		Name:            pol.Name,
-		Priority:        int32(pol.Priority),
-		CooldownSeconds: int32(pol.CooldownSeconds),
+		Priority:        toInt32(pol.Priority),
+		CooldownSeconds: toInt32(pol.CooldownSeconds),
 		CreatedAt:       timestamppb.New(pol.CreatedAt),
 	}
 }
@@ -218,7 +221,7 @@ func reputationToProto(snapshot *models.ReputationSnapshot) *deliverabilityv1.Re
 		ComplaintRate:  float32(snapshot.ComplaintRate),
 		DkimPassRate:   float32(snapshot.DKIMPassRate),
 		SpfPassRate:    float32(snapshot.SPFPassRate),
-		BlocklistCount: int32(snapshot.BlocklistHits),
+		BlocklistCount: toInt32(snapshot.BlocklistHits),
 		ComputedAt:     timestamppb.New(snapshot.ComputedAt),
 	}
 }

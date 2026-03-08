@@ -3,9 +3,10 @@ package spf_test
 import (
 	"testing"
 
-	"github.com/antinvestor/stawi-email/pkg/spf"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/antinvestor/stawi-email/pkg/spf"
 )
 
 func TestCompose(t *testing.T) {

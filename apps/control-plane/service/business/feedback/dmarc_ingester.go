@@ -5,20 +5,28 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/pitabwire/util"
+
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
 	"github.com/antinvestor/stawi-email/pkg/dmarc"
-	"github.com/pitabwire/util"
 )
 
 // DMARCIngester processes DMARC aggregate report XML.
 type DMARCIngester struct {
 	dmarcRecordRepo repository.DMARCRecordRepository
+	domainRepo      repository.DomainRepository
 }
 
 // NewDMARCIngester creates a new DMARC report ingester.
-func NewDMARCIngester(dmarcRecordRepo repository.DMARCRecordRepository) *DMARCIngester {
-	return &DMARCIngester{dmarcRecordRepo: dmarcRecordRepo}
+func NewDMARCIngester(
+	dmarcRecordRepo repository.DMARCRecordRepository,
+	domainRepo repository.DomainRepository,
+) *DMARCIngester {
+	return &DMARCIngester{
+		dmarcRecordRepo: dmarcRecordRepo,
+		domainRepo:      domainRepo,
+	}
 }
 
 // ProcessReport parses and stores a DMARC aggregate report.
@@ -72,9 +80,16 @@ func (i *DMARCIngester) ProcessReport(ctx context.Context, data []byte) (int, er
 					ReportEnd:    reportEnd,
 					ReceivedAt:   time.Now(),
 				}
+				if sd, lookupErr := i.domainRepo.GetByDomain(
+					ctx,
+					dmarcRecord.Domain,
+				); lookupErr == nil &&
+					sd.GetID() != "" {
+					dmarcRecord.TenantID = sd.TenantID
+				}
 
-				if err := i.dmarcRecordRepo.CreateOrIgnore(ctx, dmarcRecord); err != nil {
-					log.WithError(err).Error("failed to insert DMARC record",
+				if insertErr := i.dmarcRecordRepo.CreateOrIgnore(ctx, dmarcRecord); insertErr != nil {
+					log.WithError(insertErr).Error("failed to insert DMARC record",
 						"report_id", reportID, "source_ip", record.Row.SourceIP)
 					continue
 				}

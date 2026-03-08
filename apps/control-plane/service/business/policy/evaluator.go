@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -9,10 +10,10 @@ import (
 // Conditions can be leaf nodes (field/operator/value) or composite (AND/OR with children).
 type Condition struct {
 	Type     string      `json:"type"`               // "and", "or", "leaf"
-	Field    string      `json:"field,omitempty"`     // for leaf: "bounce_rate", "complaint_rate", etc.
-	Operator string      `json:"operator,omitempty"`  // for leaf: "gt", "lt", "gte", "lte", "eq", "neq", "in", "contains"
-	Value    any         `json:"value,omitempty"`     // for leaf: comparison value
-	Children []Condition `json:"children,omitempty"`  // for and/or: child conditions
+	Field    string      `json:"field,omitempty"`    // for leaf: "bounce_rate", "complaint_rate", etc.
+	Operator string      `json:"operator,omitempty"` // for leaf: "gt", "lt", "gte", "lte", "eq", "neq", "in", "contains"
+	Value    any         `json:"value,omitempty"`    // for leaf: comparison value
+	Children []Condition `json:"children,omitempty"` // for and/or: child conditions
 }
 
 // SignalMap holds the current signals for condition evaluation.
@@ -67,7 +68,7 @@ func evaluateOR(children []Condition, signals SignalMap) (bool, error) {
 
 func evaluateLeaf(cond Condition, signals SignalMap) (bool, error) {
 	if cond.Field == "" || cond.Operator == "" {
-		return false, fmt.Errorf("leaf condition requires field and operator")
+		return false, errors.New("leaf condition requires field and operator")
 	}
 
 	actual, ok := signals[cond.Field]
@@ -120,7 +121,7 @@ func compareValues(actual any, operator string, expected any) (bool, error) {
 			}
 			return false, nil
 		}
-		return false, fmt.Errorf("'in' operator requires array value")
+		return false, errors.New("'in' operator requires array value")
 	default:
 		return false, fmt.Errorf("unknown operator: %s", operator)
 	}

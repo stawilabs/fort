@@ -4,9 +4,18 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/pitabwire/util"
+
 	"github.com/antinvestor/stawi-email/adapters/dns"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	"github.com/pitabwire/util"
+	"github.com/antinvestor/stawi-email/pkg/dnszone"
+)
+
+const (
+	dmarcPolicyQuarantine = "quarantine"
+	dmarcPolicyReject     = "reject"
+	dmarcDNSRecordTTL     = 3600
+	dmarcPassRateFloor    = 0.95
 )
 
 // DMARCManager handles DMARC policy lifecycle.
@@ -43,7 +52,7 @@ func (m *DMARCManager) UpdateDMARCPolicy(ctx context.Context, domainID, policy s
 
 	// Validate policy
 	switch policy {
-	case "none", "quarantine", "reject":
+	case "none", dmarcPolicyQuarantine, dmarcPolicyReject:
 		// valid
 	default:
 		return fmt.Errorf("invalid DMARC policy: %s (must be none, quarantine, or reject)", policy)
@@ -58,23 +67,27 @@ func (m *DMARCManager) UpdateDMARCPolicy(ctx context.Context, domainID, policy s
 	if rua != "" {
 		record += fmt.Sprintf("; rua=mailto:%s", rua)
 	}
+	zone, err := dnszone.Resolve(ctx, m.dnsAdapter, m.dnsZone, domain.Domain)
+	if err != nil {
+		return fmt.Errorf("resolve DNS zone: %w", err)
+	}
 
 	// Update DNS
 	dmarcName := fmt.Sprintf("_dmarc.%s", domain.Domain)
-	existing, _ := m.dnsAdapter.GetRecord(ctx, m.dnsZone, dmarcName, "TXT")
+	existing, _ := m.dnsAdapter.GetRecord(ctx, zone, dmarcName, "TXT")
 	if existing != nil {
 		existing.Value = record
-		if err := m.dnsAdapter.UpdateRecord(ctx, m.dnsZone, *existing); err != nil {
-			return fmt.Errorf("update DMARC DNS record: %w", err)
+		if updateErr := m.dnsAdapter.UpdateRecord(ctx, zone, *existing); updateErr != nil {
+			return fmt.Errorf("update DMARC DNS record: %w", updateErr)
 		}
 	} else {
-		if err := m.dnsAdapter.CreateRecord(ctx, m.dnsZone, dns.Record{
+		if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 			Name:  dmarcName,
 			Type:  "TXT",
 			Value: record,
-			TTL:   3600,
-		}); err != nil {
-			return fmt.Errorf("create DMARC DNS record: %w", err)
+			TTL:   dmarcDNSRecordTTL,
+		}); createErr != nil {
+			return fmt.Errorf("create DMARC DNS record: %w", createErr)
 		}
 	}
 
@@ -82,8 +95,8 @@ func (m *DMARCManager) UpdateDMARCPolicy(ctx context.Context, domainID, policy s
 	domain.DMARCPolicy = policy
 	domain.DMARCPct = pct
 	domain.DMARCRUA = rua
-	if _, err := m.domainRepo.Update(ctx, domain); err != nil {
-		return fmt.Errorf("update domain: %w", err)
+	if _, updateErr := m.domainRepo.Update(ctx, domain); updateErr != nil {
+		return fmt.Errorf("update domain: %w", updateErr)
 	}
 
 	log.Info("DMARC policy updated", "domain", domain.Domain, "policy", policy, "pct", pct)
@@ -107,11 +120,11 @@ func (m *DMARCManager) EvaluateProgression(ctx context.Context, domainID string)
 	var nextPolicy string
 	switch currentPolicy {
 	case "none":
-		nextPolicy = "quarantine"
-	case "quarantine":
-		nextPolicy = "reject"
-	case "reject":
-		return "reject", false, nil // Already at maximum
+		nextPolicy = dmarcPolicyQuarantine
+	case dmarcPolicyQuarantine:
+		nextPolicy = dmarcPolicyReject
+	case dmarcPolicyReject:
+		return dmarcPolicyReject, false, nil // Already at maximum
 	default:
 		return currentPolicy, false, nil
 	}
@@ -124,14 +137,14 @@ func (m *DMARCManager) EvaluateProgression(ctx context.Context, domainID string)
 	}
 
 	// Gate: DKIM pass rate must be > 95%
-	if snapshot.DKIMPassRate < 0.95 {
+	if snapshot.DKIMPassRate < dmarcPassRateFloor {
 		log.Debug("DKIM pass rate too low for DMARC progression",
 			"domain", domain.Domain, "rate", snapshot.DKIMPassRate)
 		return currentPolicy, false, nil
 	}
 
 	// Gate: SPF pass rate must be > 95%
-	if snapshot.SPFPassRate < 0.95 {
+	if snapshot.SPFPassRate < dmarcPassRateFloor {
 		log.Debug("SPF pass rate too low for DMARC progression",
 			"domain", domain.Domain, "rate", snapshot.SPFPassRate)
 		return currentPolicy, false, nil

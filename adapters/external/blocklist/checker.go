@@ -40,8 +40,8 @@ func CheckIP(ctx context.Context, ip string, lists []string) ([]CheckResult, err
 		query := fmt.Sprintf("%s.%s", reversed, list)
 
 		r := &net.Resolver{}
-		addrs, err := r.LookupHost(ctx, query)
-		if err != nil {
+		addrs, lookupErr := r.LookupHost(ctx, query)
+		if lookupErr != nil {
 			// DNS lookup failure = not listed
 			result.Listed = false
 		} else {

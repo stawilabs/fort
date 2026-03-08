@@ -3,9 +3,10 @@ package dkim_test
 import (
 	"testing"
 
-	"github.com/antinvestor/stawi-email/pkg/dkim"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/antinvestor/stawi-email/pkg/dkim"
 )
 
 func TestGenerateRSA2048(t *testing.T) {

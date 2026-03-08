@@ -96,8 +96,8 @@ func Parse(data []byte) (*Feedback, error) {
 	}
 
 	var feedback Feedback
-	if err := xml.NewDecoder(reader).Decode(&feedback); err != nil {
-		return nil, fmt.Errorf("parsing DMARC XML: %w", err)
+	if decodeErr := xml.NewDecoder(reader).Decode(&feedback); decodeErr != nil {
+		return nil, fmt.Errorf("parsing DMARC XML: %w", decodeErr)
 	}
 
 	return &feedback, nil

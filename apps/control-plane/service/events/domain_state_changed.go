@@ -2,10 +2,11 @@ package events
 
 import (
 	"context"
-	"fmt"
+	"errors"
+
+	"github.com/pitabwire/util"
 
 	internalevents "github.com/antinvestor/stawi-email/internal/events"
-	"github.com/pitabwire/util"
 )
 
 // DomainStateChanged notifies agents when a domain state changes.
@@ -26,16 +27,19 @@ func (e *DomainStateChanged) PayloadType() any {
 func (e *DomainStateChanged) Validate(_ context.Context, payload any) error {
 	p, ok := payload.(*internalevents.DomainStateChangedPayload)
 	if !ok {
-		return fmt.Errorf("invalid payload type: expected *DomainStateChangedPayload")
+		return errors.New("invalid payload type: expected *DomainStateChangedPayload")
 	}
 	if p.DomainID == "" || p.Domain == "" {
-		return fmt.Errorf("domain_id and domain are required")
+		return errors.New("domain_id and domain are required")
 	}
 	return nil
 }
 
 func (e *DomainStateChanged) Execute(ctx context.Context, payload any) error {
-	p := payload.(*internalevents.DomainStateChangedPayload)
+	p, ok := payload.(*internalevents.DomainStateChangedPayload)
+	if !ok {
+		return errors.New("invalid payload type: expected *DomainStateChangedPayload")
+	}
 	log := util.Log(ctx)
 
 	log.Info("domain state changed",

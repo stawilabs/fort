@@ -57,22 +57,7 @@ func ParseARF(data []byte) (*ComplaintReport, error) {
 
 	bodyStr := string(body)
 	for _, line := range strings.Split(bodyStr, "\n") {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "Feedback-Type:") {
-			report.FeedbackType = strings.TrimSpace(strings.TrimPrefix(line, "Feedback-Type:"))
-		}
-		if strings.HasPrefix(line, "User-Agent:") {
-			report.UserAgent = strings.TrimSpace(strings.TrimPrefix(line, "User-Agent:"))
-		}
-		if strings.HasPrefix(line, "Version:") {
-			report.Version = strings.TrimSpace(strings.TrimPrefix(line, "Version:"))
-		}
-		if strings.HasPrefix(line, "Source-IP:") {
-			report.SourceIP = strings.TrimSpace(strings.TrimPrefix(line, "Source-IP:"))
-		}
-		if strings.HasPrefix(line, "Reported-Domain:") {
-			report.ReportedDomain = strings.TrimSpace(strings.TrimPrefix(line, "Reported-Domain:"))
-		}
+		assignFeedbackField(report, line)
 	}
 
 	if report.FeedbackType == "" {
@@ -80,4 +65,40 @@ func ParseARF(data []byte) (*ComplaintReport, error) {
 	}
 
 	return report, nil
+}
+
+func assignFeedbackField(report *ComplaintReport, line string) {
+	trimmed := strings.TrimSpace(line)
+	value, ok := extractField(trimmed, "Feedback-Type:")
+	if ok {
+		report.FeedbackType = value
+		return
+	}
+	value, ok = extractField(trimmed, "User-Agent:")
+	if ok {
+		report.UserAgent = value
+		return
+	}
+	value, ok = extractField(trimmed, "Version:")
+	if ok {
+		report.Version = value
+		return
+	}
+	value, ok = extractField(trimmed, "Source-IP:")
+	if ok {
+		report.SourceIP = value
+		return
+	}
+	value, ok = extractField(trimmed, "Reported-Domain:")
+	if ok {
+		report.ReportedDomain = value
+	}
+}
+
+func extractField(line, prefix string) (string, bool) {
+	if !strings.HasPrefix(line, prefix) {
+		return "", false
+	}
+
+	return strings.TrimSpace(strings.TrimPrefix(line, prefix)), true
 }

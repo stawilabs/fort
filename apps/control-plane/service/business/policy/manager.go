@@ -6,12 +6,19 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
 	"github.com/pitabwire/frame/cache"
 	"github.com/pitabwire/util"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
 )
 
-const policyCacheName = "policy"
+const (
+	policyCacheName      = "policy"
+	policyCycleMaxDepth  = 3
+	policyCycleWindow    = 5 * time.Minute
+	policySignalLookback = 24 * time.Hour
+)
 
 // Manager orchestrates policy evaluation for domains.
 type Manager struct {
@@ -43,17 +50,15 @@ func NewManager(
 		dmarcRecordRepo:        dmarcRecordRepo,
 		reputationSnapshotRepo: reputationSnapshotRepo,
 		executor:               executor,
-		cycleDetector:          NewCycleDetector(3, 5*time.Minute),
+		cycleDetector:          NewCycleDetector(policyCycleMaxDepth, policyCycleWindow),
 		cacheMan:               cacheMan,
-		lookback:               24 * time.Hour,
+		lookback:               policySignalLookback,
 	}
 }
 
 // EvaluateForDomain runs all enabled policies against a domain's current signals.
 // Process: load policies → sort by priority → check cooldown → evaluate → execute → audit.
 func (m *Manager) EvaluateForDomain(ctx context.Context, tenantID, domain string) error {
-	log := util.Log(ctx)
-
 	policies, err := m.policyRepo.GetEnabledByTenant(ctx, tenantID)
 	if err != nil {
 		return fmt.Errorf("get policies: %w", err)
@@ -63,78 +68,91 @@ func (m *Manager) EvaluateForDomain(ctx context.Context, tenantID, domain string
 		return nil
 	}
 
-	// Collect signals
-	signals, err := m.collectSignals(ctx, domain)
-	if err != nil {
-		return fmt.Errorf("collect signals: %w", err)
-	}
+	signals := m.collectSignals(ctx, domain)
 
 	// Evaluate each policy in priority order
 	for _, pol := range policies {
-		// Check per-domain cooldown via cache (falls back to global LastFired if no cache)
-		if m.isInCooldown(ctx, pol.GetID(), domain, pol.CooldownSeconds) {
-			log.Debug("policy in cooldown for domain", "policy", pol.Name, "domain", domain)
-			continue
-		}
-
-		// Parse conditions from JSON
-		condJSON, err := json.Marshal(pol.Conditions)
-		if err != nil {
-			log.WithError(err).Error("failed to marshal policy conditions", "policy", pol.Name)
-			continue
-		}
-
-		var cond Condition
-		if err := json.Unmarshal(condJSON, &cond); err != nil {
-			log.WithError(err).Error("failed to parse policy conditions", "policy", pol.Name)
-			continue
-		}
-
-		// Evaluate conditions
-		matched, err := EvaluateCondition(cond, signals)
-		if err != nil {
-			log.WithError(err).Error("failed to evaluate policy", "policy", pol.Name)
-			continue
-		}
-
-		if !matched {
-			continue
-		}
-
-		// Check for cycle
-		if m.cycleDetector.Record(pol.GetID()) {
-			log.Warn("policy cycle detected, skipping",
-				"policy", pol.Name, "domain", domain)
-			continue
-		}
-
-		// Parse and execute actions
-		actionsJSON, err := json.Marshal(pol.Actions)
-		if err != nil {
-			log.WithError(err).Error("failed to marshal policy actions", "policy", pol.Name)
-			continue
-		}
-
-		var action ActionConfig
-		if err := json.Unmarshal(actionsJSON, &action); err != nil {
-			log.WithError(err).Error("failed to parse policy actions", "policy", pol.Name)
-			continue
-		}
-
-		if err := m.executor.Execute(ctx, pol, action, domain); err != nil {
-			log.WithError(err).Error("failed to execute policy action",
-				"policy", pol.Name, "action", action.Type, "domain", domain)
-			continue
-		}
-
-		// Record per-domain cooldown
-		m.recordCooldown(ctx, pol.GetID(), domain, pol.CooldownSeconds)
-
-		log.Info("policy fired",
-			"policy", pol.Name, "action", action.Type, "domain", domain)
+		m.evaluatePolicy(ctx, pol, domain, signals)
 	}
 
 	return nil
+}
+
+func (m *Manager) evaluatePolicy(
+	ctx context.Context,
+	pol *models.Policy,
+	domain string,
+	signals SignalMap,
+) {
+	log := util.Log(ctx)
+
+	if m.isInCooldown(ctx, pol.GetID(), domain, pol.CooldownSeconds) {
+		log.Debug("policy in cooldown for domain", "policy", pol.Name, "domain", domain)
+		return
+	}
+
+	cond, err := decodeCondition(pol.Conditions)
+	if err != nil {
+		log.WithError(err).Error("failed to parse policy conditions", "policy", pol.Name)
+		return
+	}
+
+	matched, err := EvaluateCondition(cond, signals)
+	if err != nil {
+		log.WithError(err).Error("failed to evaluate policy", "policy", pol.Name)
+		return
+	}
+	if !matched {
+		return
+	}
+
+	if m.cycleDetector.Record(pol.GetID()) {
+		log.Warn("policy cycle detected, skipping", "policy", pol.Name, "domain", domain)
+		return
+	}
+
+	action, err := decodeActionConfig(pol.Actions)
+	if err != nil {
+		log.WithError(err).Error("failed to parse policy actions", "policy", pol.Name)
+		return
+	}
+
+	if execErr := m.executor.Execute(ctx, pol, action, domain); execErr != nil {
+		log.WithError(execErr).Error("failed to execute policy action",
+			"policy", pol.Name, "action", action.Type, "domain", domain)
+		return
+	}
+
+	m.recordCooldown(ctx, pol.GetID(), domain, pol.CooldownSeconds)
+	log.Info("policy fired", "policy", pol.Name, "action", action.Type, "domain", domain)
+}
+
+func decodeCondition(raw any) (Condition, error) {
+	condJSON, err := json.Marshal(raw)
+	if err != nil {
+		return Condition{}, fmt.Errorf("marshal policy conditions: %w", err)
+	}
+
+	var cond Condition
+	if err = json.Unmarshal(condJSON, &cond); err != nil {
+		return Condition{}, fmt.Errorf("unmarshal policy conditions: %w", err)
+	}
+
+	return cond, nil
+}
+
+func decodeActionConfig(raw any) (ActionConfig, error) {
+	actionsJSON, err := json.Marshal(raw)
+	if err != nil {
+		return ActionConfig{}, fmt.Errorf("marshal policy actions: %w", err)
+	}
+
+	var action ActionConfig
+	if err = json.Unmarshal(actionsJSON, &action); err != nil {
+		return ActionConfig{}, fmt.Errorf("unmarshal policy actions: %w", err)
+	}
+
+	return action, nil
 }
 
 // isInCooldown checks if a policy is in cooldown for a specific domain.
@@ -178,7 +196,7 @@ func (m *Manager) recordCooldown(ctx context.Context, policyID, domain string, c
 }
 
 // collectSignals gathers all current signals for policy evaluation.
-func (m *Manager) collectSignals(ctx context.Context, domain string) (SignalMap, error) {
+func (m *Manager) collectSignals(ctx context.Context, domain string) SignalMap {
 	since := time.Now().Add(-m.lookback)
 
 	signals := make(SignalMap)
@@ -212,5 +230,5 @@ func (m *Manager) collectSignals(ctx context.Context, domain string) (SignalMap,
 		signals["blocklist_hits"] = snapshot.BlocklistHits
 	}
 
-	return signals, nil
+	return signals
 }

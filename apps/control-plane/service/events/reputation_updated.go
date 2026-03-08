@@ -2,11 +2,12 @@ package events
 
 import (
 	"context"
-	"fmt"
+	"errors"
+
+	"github.com/pitabwire/util"
 
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/policy"
 	internalevents "github.com/antinvestor/stawi-email/internal/events"
-	"github.com/pitabwire/util"
 )
 
 // ReputationUpdated triggers policy evaluation when a reputation score changes.
@@ -29,16 +30,19 @@ func (e *ReputationUpdated) PayloadType() any {
 func (e *ReputationUpdated) Validate(_ context.Context, payload any) error {
 	p, ok := payload.(*internalevents.ReputationUpdatedPayload)
 	if !ok {
-		return fmt.Errorf("invalid payload type: expected *ReputationUpdatedPayload")
+		return errors.New("invalid payload type: expected *ReputationUpdatedPayload")
 	}
 	if p.Domain == "" {
-		return fmt.Errorf("domain is required")
+		return errors.New("domain is required")
 	}
 	return nil
 }
 
 func (e *ReputationUpdated) Execute(ctx context.Context, payload any) error {
-	p := payload.(*internalevents.ReputationUpdatedPayload)
+	p, ok := payload.(*internalevents.ReputationUpdatedPayload)
+	if !ok {
+		return errors.New("invalid payload type: expected *ReputationUpdatedPayload")
+	}
 	log := util.Log(ctx)
 
 	log.Info("reputation updated, evaluating policies",

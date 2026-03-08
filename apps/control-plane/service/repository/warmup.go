@@ -3,16 +3,18 @@ package repository
 import (
 	"context"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/pitabwire/frame/datastore"
 	"github.com/pitabwire/frame/datastore/pool"
 	"github.com/pitabwire/frame/workerpool"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 )
 
 // WarmupPlanRepository handles database operations for WarmupPlan.
 type WarmupPlanRepository interface {
 	datastore.BaseRepository[*models.WarmupPlan]
 	GetActiveByPool(ctx context.Context, poolID string) (*models.WarmupPlan, error)
+	GetRoutableByDomain(ctx context.Context, domainID string) (*models.WarmupPlan, error)
 }
 
 type warmupPlanRepository struct {
@@ -28,5 +30,16 @@ func NewWarmupPlanRepository(ctx context.Context, dbPool pool.Pool, wm workerpoo
 }
 
 func (r *warmupPlanRepository) GetActiveByPool(ctx context.Context, poolID string) (*models.WarmupPlan, error) {
-	return r.GetLastestBy(ctx, map[string]any{"pool_id": poolID, "state": "ACTIVE"})
+	return r.GetLastestBy(ctx, map[string]any{"pool_id": poolID, "state": "WARMING"})
+}
+
+func (r *warmupPlanRepository) GetRoutableByDomain(ctx context.Context, domainID string) (*models.WarmupPlan, error) {
+	db := r.Pool().DB(ctx, true).Model(&models.WarmupPlan{}).
+		Where("domain_id = ? AND state IN ?", domainID, []string{"NEW", "WARMING", "WARM"}).
+		Order("created_at DESC")
+	plan := &models.WarmupPlan{}
+	if err := db.First(plan).Error; err != nil {
+		return nil, err
+	}
+	return plan, nil
 }

@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
@@ -26,20 +27,20 @@ import (
 type DeliverabilityServer struct {
 	deliverabilityv1connect.UnimplementedDeliverabilityServiceHandler
 
-	domainManager   *domain.Manager
-	dkimManager     *identity.DKIMManager
-	spfManager      *identity.SPFManager
-	dmarcManager    *identity.DMARCManager
-	repAggregator   *reputation.Aggregator
-	warmupManager   *warmup.Manager
-	domainRepo      repository.DomainRepository
-	dkimRepo        repository.DKIMKeyRepository
-	poolRepo        repository.IPPoolRepository
-	ipRepo          repository.IPAddressRepository
-	nodeRepo        repository.MTANodeRepository
-	policyRepo      repository.PolicyRepository
-	warmupRepo      repository.WarmupPlanRepository
-	suppressionRepo repository.SuppressionRepository
+	domainManager          *domain.Manager
+	dkimManager            *identity.DKIMManager
+	spfManager             *identity.SPFManager
+	dmarcManager           *identity.DMARCManager
+	repAggregator          *reputation.Aggregator
+	warmupManager          *warmup.Manager
+	domainRepo             repository.DomainRepository
+	dkimRepo               repository.DKIMKeyRepository
+	poolRepo               repository.IPPoolRepository
+	ipRepo                 repository.IPAddressRepository
+	nodeRepo               repository.MTANodeRepository
+	policyRepo             repository.PolicyRepository
+	warmupRepo             repository.WarmupPlanRepository
+	suppressionRepo        repository.SuppressionRepository
 	reputationSnapshotRepo repository.ReputationSnapshotRepository
 }
 
@@ -235,7 +236,7 @@ func (s *DeliverabilityServer) CreateIPPool(ctx context.Context,
 	pool := &models.IPPool{
 		Name:    req.Msg.GetName(),
 		Purpose: req.Msg.GetPurpose(),
-		State:   "ACTIVE",
+		State:   stateActive,
 	}
 
 	if err := s.poolRepo.Create(ctx, pool); err != nil {
@@ -286,7 +287,7 @@ func (s *DeliverabilityServer) AddIPToPool(ctx context.Context,
 		PoolID:      req.Msg.GetPoolId(),
 		IP:          req.Msg.GetIp(),
 		PTRRecord:   req.Msg.GetPtrRecord(),
-		State:       "ACTIVE",
+		State:       stateActive,
 		WarmupState: "NONE",
 	}
 
@@ -318,8 +319,8 @@ func (s *DeliverabilityServer) PausePool(ctx context.Context,
 	}
 
 	pool.State = "PAUSED"
-	if _, err := s.poolRepo.Update(ctx, pool); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+	if _, updateErr := s.poolRepo.Update(ctx, pool); updateErr != nil {
+		return nil, connect.NewError(connect.CodeInternal, updateErr)
 	}
 
 	return connect.NewResponse(&deliverabilityv1.PausePoolResponse{
@@ -335,9 +336,9 @@ func (s *DeliverabilityServer) ResumePool(ctx context.Context,
 		return nil, connect.NewError(connect.CodeNotFound, err)
 	}
 
-	pool.State = "ACTIVE"
-	if _, err := s.poolRepo.Update(ctx, pool); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+	pool.State = stateActive
+	if _, updateErr := s.poolRepo.Update(ctx, pool); updateErr != nil {
+		return nil, connect.NewError(connect.CodeInternal, updateErr)
 	}
 
 	return connect.NewResponse(&deliverabilityv1.ResumePoolResponse{
@@ -416,6 +417,11 @@ func (s *DeliverabilityServer) ResumeWarmup(ctx context.Context,
 func (s *DeliverabilityServer) CreatePolicy(ctx context.Context,
 	req *connect.Request[deliverabilityv1.CreatePolicyRequest],
 ) (*connect.Response[deliverabilityv1.CreatePolicyResponse], error) {
+	tenantID, tenantErr := requireTenantID(ctx)
+	if tenantErr != nil {
+		return nil, tenantErr
+	}
+
 	// Validate conditions and actions JSON at creation time
 	var condMap, actMap map[string]any
 	if c := req.Msg.GetConditions(); c != nil {
@@ -424,16 +430,19 @@ func (s *DeliverabilityServer) CreatePolicy(ctx context.Context,
 	if a := req.Msg.GetActions(); a != nil {
 		actMap = a.AsMap()
 	}
-	if err := validatePolicyJSON(condMap, actMap); err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	if validationErr := validatePolicyJSON(condMap, actMap); validationErr != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, validationErr)
 	}
 
 	pol := &models.Policy{
 		Name:            req.Msg.GetName(),
 		Priority:        int(req.Msg.GetPriority()),
 		Enabled:         true,
+		Conditions:      condMap,
+		Actions:         actMap,
 		CooldownSeconds: int(req.Msg.GetCooldownSeconds()),
 	}
+	pol.TenantID = tenantID
 
 	if err := s.policyRepo.Create(ctx, pol); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
@@ -484,13 +493,26 @@ func (s *DeliverabilityServer) UpdatePolicy(ctx context.Context,
 		return nil, connect.NewError(connect.CodeNotFound, err)
 	}
 
+	var condMap, actMap map[string]any
+	if c := req.Msg.GetConditions(); c != nil {
+		condMap = c.AsMap()
+	}
+	if a := req.Msg.GetActions(); a != nil {
+		actMap = a.AsMap()
+	}
+	if validationErr := validatePolicyJSON(condMap, actMap); validationErr != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, validationErr)
+	}
+
 	pol.Name = req.Msg.GetName()
 	pol.Priority = int(req.Msg.GetPriority())
 	pol.Enabled = req.Msg.GetEnabled()
+	pol.Conditions = condMap
+	pol.Actions = actMap
 	pol.CooldownSeconds = int(req.Msg.GetCooldownSeconds())
 
-	if _, err := s.policyRepo.Update(ctx, pol); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+	if _, updateErr := s.policyRepo.Update(ctx, pol); updateErr != nil {
+		return nil, connect.NewError(connect.CodeInternal, updateErr)
 	}
 
 	return connect.NewResponse(&deliverabilityv1.UpdatePolicyResponse{
@@ -525,15 +547,29 @@ func (s *DeliverabilityServer) GetReputationHistory(_ context.Context,
 func (s *DeliverabilityServer) RegisterNode(ctx context.Context,
 	req *connect.Request[deliverabilityv1.RegisterNodeRequest],
 ) (*connect.Response[deliverabilityv1.RegisterNodeResponse], error) {
+	existing, err := s.nodeRepo.GetByHostname(ctx, req.Msg.GetHostname())
+	if err == nil && existing != nil && existing.GetID() != "" {
+		existing.NodeType = req.Msg.GetNodeType()
+		existing.AgentPort = int(req.Msg.GetAgentPort())
+		existing.State = stateActive
+		if _, updateErr := s.nodeRepo.Update(ctx, existing); updateErr != nil {
+			return nil, connect.NewError(connect.CodeInternal, updateErr)
+		}
+
+		return connect.NewResponse(&deliverabilityv1.RegisterNodeResponse{
+			Data: mtaNodeToProto(existing),
+		}), nil
+	}
+
 	node := &models.MTANode{
 		NodeType:  req.Msg.GetNodeType(),
 		Hostname:  req.Msg.GetHostname(),
 		AgentPort: int(req.Msg.GetAgentPort()),
-		State:     "ACTIVE",
+		State:     stateActive,
 	}
 
-	if err := s.nodeRepo.Create(ctx, node); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+	if createErr := s.nodeRepo.Create(ctx, node); createErr != nil {
+		return nil, connect.NewError(connect.CodeInternal, createErr)
 	}
 
 	return connect.NewResponse(&deliverabilityv1.RegisterNodeResponse{
@@ -627,7 +663,7 @@ func (s *DeliverabilityServer) GetSystemHealth(ctx context.Context,
 	if err != nil {
 		log.WithError(err).Error("failed to count domains")
 	} else {
-		resp.TotalDomains = int32(totalDomains)
+		resp.TotalDomains = toInt32From64(totalDomains)
 	}
 
 	// Count nodes
@@ -635,7 +671,7 @@ func (s *DeliverabilityServer) GetSystemHealth(ctx context.Context,
 	if err != nil {
 		log.WithError(err).Error("failed to count nodes")
 	} else {
-		resp.TotalMtaNodes = int32(totalNodes)
+		resp.TotalMtaNodes = toInt32From64(totalNodes)
 	}
 
 	return connect.NewResponse(resp), nil
@@ -651,13 +687,20 @@ func requireTenantID(ctx context.Context) (string, error) {
 	}
 	tenantID := claims.GetTenantID()
 	if tenantID == "" {
-		return "", connect.NewError(connect.CodePermissionDenied, fmt.Errorf("tenant ID not found in claims"))
+		return "", connect.NewError(connect.CodePermissionDenied, errTenantIDNotFound)
 	}
 	return tenantID, nil
 }
 
 // validatePolicyJSON validates that policy conditions and actions are well-formed at creation time.
 func validatePolicyJSON(conditions, actions map[string]any) error {
+	if len(conditions) == 0 {
+		return errors.New("at least one condition is required")
+	}
+	if len(actions) == 0 {
+		return errors.New("at least one action is required")
+	}
+
 	// Validate conditions structure
 	if conditions != nil {
 		condBytes, err := json.Marshal(conditions)
@@ -665,8 +708,8 @@ func validatePolicyJSON(conditions, actions map[string]any) error {
 			return fmt.Errorf("invalid conditions: %w", err)
 		}
 		var cond policy.Condition
-		if err := json.Unmarshal(condBytes, &cond); err != nil {
-			return fmt.Errorf("invalid conditions structure: %w", err)
+		if unmarshalErr := json.Unmarshal(condBytes, &cond); unmarshalErr != nil {
+			return fmt.Errorf("invalid conditions structure: %w", unmarshalErr)
 		}
 	}
 
@@ -677,11 +720,11 @@ func validatePolicyJSON(conditions, actions map[string]any) error {
 			return fmt.Errorf("invalid actions: %w", err)
 		}
 		var action policy.ActionConfig
-		if err := json.Unmarshal(actBytes, &action); err != nil {
-			return fmt.Errorf("invalid actions structure: %w", err)
+		if unmarshalErr := json.Unmarshal(actBytes, &action); unmarshalErr != nil {
+			return fmt.Errorf("invalid actions structure: %w", unmarshalErr)
 		}
 		if action.Type == "" {
-			return fmt.Errorf("action type is required")
+			return errors.New("action type is required")
 		}
 		switch action.Type {
 		case "pause_domain", "throttle", "alert", "suppress":

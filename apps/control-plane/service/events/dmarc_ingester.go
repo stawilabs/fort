@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	dmarcfeedback "github.com/antinvestor/stawi-email/apps/control-plane/service/business/feedback"
 	"github.com/pitabwire/util"
+
+	dmarcfeedback "github.com/antinvestor/stawi-email/apps/control-plane/service/business/feedback"
 )
 
 // DMARCIngester is a SubscribeWorker that processes DMARC aggregate reports

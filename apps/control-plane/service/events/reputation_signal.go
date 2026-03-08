@@ -3,10 +3,12 @@ package events
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/reputation"
 	"github.com/pitabwire/util"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/reputation"
 )
 
 // ReputationSignal is a SubscribeWorker that triggers reputation recomputation
@@ -33,7 +35,7 @@ func (w *ReputationSignal) Handle(ctx context.Context, _ map[string]string, mess
 	}
 
 	if msg.Domain == "" {
-		return fmt.Errorf("domain is required in reputation signal")
+		return errors.New("domain is required in reputation signal")
 	}
 
 	snapshot, err := w.aggregator.ComputeAndStore(ctx, msg.Domain)

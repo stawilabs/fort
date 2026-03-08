@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/pitabwire/frame/datastore"
 	"github.com/pitabwire/frame/datastore/pool"
 	"github.com/pitabwire/frame/workerpool"
 	"gorm.io/gorm/clause"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 )
 
 // DMARCRecordRepository handles database operations for DMARCRecord.
@@ -38,7 +39,13 @@ func NewDMARCRecordRepository(ctx context.Context, dbPool pool.Pool, wm workerpo
 func (r *dmarcRecordRepository) CreateOrIgnore(ctx context.Context, record *models.DMARCRecord) error {
 	return r.Pool().DB(ctx, false).
 		Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: "report_id"}, {Name: "source_ip"}, {Name: "dkim_domain"}, {Name: "spf_domain"}, {Name: "received_at"}},
+			Columns: []clause.Column{
+				{Name: "report_id"},
+				{Name: "source_ip"},
+				{Name: "dkim_domain"},
+				{Name: "spf_domain"},
+				{Name: "received_at"},
+			},
 			DoNothing: true,
 		}).
 		Create(record).Error
@@ -50,14 +57,14 @@ func (r *dmarcRecordRepository) GetDKIMPassRate(ctx context.Context, domain stri
 		Passed int64
 	}
 
-	err := r.Pool().DB(ctx, true).Raw(`
-		SELECT
-			COALESCE(SUM(count), 0) AS total,
-			COALESCE(SUM(count) FILTER (WHERE dkim_result = 'pass'), 0) AS passed
-		FROM dmarc_records
-		WHERE domain = ? AND received_at >= ?`,
-		domain, since,
-	).Scan(&result).Error
+	err := r.Pool().DB(ctx, true).
+		Model(&models.DMARCRecord{}).
+		Select(
+			"COALESCE(SUM(count), 0) AS total, COALESCE(SUM(CASE WHEN dkim_result = ? THEN count ELSE 0 END), 0) AS passed",
+			"pass",
+		).
+		Where("domain = ? AND received_at >= ?", domain, since).
+		Scan(&result).Error
 	if err != nil {
 		return 0, fmt.Errorf("get dkim pass rate: %w", err)
 	}
@@ -74,14 +81,14 @@ func (r *dmarcRecordRepository) GetSPFPassRate(ctx context.Context, domain strin
 		Passed int64
 	}
 
-	err := r.Pool().DB(ctx, true).Raw(`
-		SELECT
-			COALESCE(SUM(count), 0) AS total,
-			COALESCE(SUM(count) FILTER (WHERE spf_result = 'pass'), 0) AS passed
-		FROM dmarc_records
-		WHERE domain = ? AND received_at >= ?`,
-		domain, since,
-	).Scan(&result).Error
+	err := r.Pool().DB(ctx, true).
+		Model(&models.DMARCRecord{}).
+		Select(
+			"COALESCE(SUM(count), 0) AS total, COALESCE(SUM(CASE WHEN spf_result = ? THEN count ELSE 0 END), 0) AS passed",
+			"pass",
+		).
+		Where("domain = ? AND received_at >= ?", domain, since).
+		Scan(&result).Error
 	if err != nil {
 		return 0, fmt.Errorf("get spf pass rate: %w", err)
 	}
@@ -94,10 +101,11 @@ func (r *dmarcRecordRepository) GetSPFPassRate(ctx context.Context, domain strin
 
 func (r *dmarcRecordRepository) DMARCReportExists(ctx context.Context, reportID string) (bool, error) {
 	var count int64
-	err := r.Pool().DB(ctx, true).Raw(`
-		SELECT COUNT(*) FROM dmarc_records WHERE report_id = ? LIMIT 1`,
-		reportID,
-	).Scan(&count).Error
+	err := r.Pool().DB(ctx, true).
+		Model(&models.DMARCRecord{}).
+		Where("report_id = ?", reportID).
+		Limit(1).
+		Count(&count).Error
 	if err != nil {
 		return false, fmt.Errorf("check dmarc report exists: %w", err)
 	}

@@ -35,9 +35,16 @@ func (bs *BaseTestSuite) TearDownSuite() {
 }
 
 // WithTestDependencies creates subtests with each known DependencyOption.
-func (bs *BaseTestSuite) WithTestDependencies(t *testing.T, testFn func(t *testing.T, dep *definition.DependencyOption)) {
+func (bs *BaseTestSuite) WithTestDependencies(
+	t *testing.T,
+	testFn func(t *testing.T, dep *definition.DependencyOption),
+) {
 	options := []*definition.DependencyOption{
-		definition.NewDependancyOption("default", util.RandomAlphaNumericString(defaultRandomStringLength), bs.Resources()),
+		definition.NewDependancyOption(
+			"default",
+			util.RandomAlphaNumericString(defaultRandomStringLength),
+			bs.Resources(),
+		),
 	}
 	frametests.WithTestDependencies(t, options, testFn)
 }

@@ -12,18 +12,39 @@ import (
 
 // Client wraps the AgentService Connect RPC client for the control plane.
 type Client struct {
-	agent deliverabilityv1connect.AgentServiceClient
+	agent          deliverabilityv1connect.AgentServiceClient
+	deliverability deliverabilityv1connect.DeliverabilityServiceClient
 }
 
 // NewClient creates a new upstream client connected to the control plane.
 func NewClient(httpClient *http.Client, controlPlaneURI string) *Client {
 	return &Client{
-		agent: deliverabilityv1connect.NewAgentServiceClient(httpClient, controlPlaneURI),
+		agent:          deliverabilityv1connect.NewAgentServiceClient(httpClient, controlPlaneURI),
+		deliverability: deliverabilityv1connect.NewDeliverabilityServiceClient(httpClient, controlPlaneURI),
 	}
 }
 
+// RegisterNode creates or refreshes a stable node registration and returns the canonical node ID.
+func (c *Client) RegisterNode(ctx context.Context, nodeType, hostname string, agentPort int32) (string, error) {
+	resp, err := c.deliverability.RegisterNode(ctx, connect.NewRequest(&deliverabilityv1.RegisterNodeRequest{
+		NodeType:  nodeType,
+		Hostname:  hostname,
+		AgentPort: agentPort,
+	}))
+	if err != nil {
+		return "", err
+	}
+	if resp.Msg.GetData() == nil {
+		return "", nil
+	}
+	return resp.Msg.GetData().GetId(), nil
+}
+
 // PolicyCheck delegates a Postfix policy check to the control plane.
-func (c *Client) PolicyCheck(ctx context.Context, sender, recipient, clientAddr, saslUser, queueID string) (string, string, error) {
+func (c *Client) PolicyCheck(
+	ctx context.Context,
+	sender, recipient, clientAddr, saslUser, queueID string,
+) (string, string, error) {
 	resp, err := c.agent.PolicyCheck(ctx, connect.NewRequest(&deliverabilityv1.PolicyCheckRequest{
 		Sender:        sender,
 		Recipient:     recipient,

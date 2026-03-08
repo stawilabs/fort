@@ -2,6 +2,9 @@ package handlers
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -24,6 +27,8 @@ type AgentServer struct {
 	domainRepo        repository.DomainRepository
 	suppressRepo      repository.SuppressionRepository
 	deliveryEventRepo repository.DeliveryEventRepository
+	ipRepo            repository.IPAddressRepository
+	warmupRepo        repository.WarmupPlanRepository
 }
 
 // NewAgentServer creates a new agent handler.
@@ -32,12 +37,16 @@ func NewAgentServer(
 	domainRepo repository.DomainRepository,
 	suppressRepo repository.SuppressionRepository,
 	deliveryEventRepo repository.DeliveryEventRepository,
+	ipRepo repository.IPAddressRepository,
+	warmupRepo repository.WarmupPlanRepository,
 ) *AgentServer {
 	return &AgentServer{
 		nodeRepo:          nodeRepo,
 		domainRepo:        domainRepo,
 		suppressRepo:      suppressRepo,
 		deliveryEventRepo: deliveryEventRepo,
+		ipRepo:            ipRepo,
+		warmupRepo:        warmupRepo,
 	}
 }
 
@@ -106,6 +115,9 @@ func (s *AgentServer) ReportDelivery(ctx context.Context,
 			ResponseText:    evt.GetResponseText(),
 			Timestamp:       ts,
 		}
+		if sd, lookupErr := s.domainRepo.GetByDomain(ctx, event.SenderDomain); lookupErr == nil && sd.GetID() != "" {
+			event.TenantID = sd.TenantID
+		}
 
 		if err := s.deliveryEventRepo.CreateOrIgnore(ctx, event); err != nil {
 			log.WithError(err).Error("failed to insert delivery event", "queue_id", evt.GetQueueId())
@@ -128,18 +140,49 @@ func (s *AgentServer) GetRouting(ctx context.Context,
 	senderDomain := req.Msg.GetSenderDomain()
 
 	// Check domain state and resolve pool
-	sd, err := s.domainRepo.GetByDomain(ctx, senderDomain)
-	if err != nil {
-		log.WithError(err).Debug("domain not found for routing", "domain", senderDomain)
+	sd, lookupErr := s.domainRepo.GetByDomain(ctx, senderDomain)
+	if lookupErr != nil {
+		log.WithError(lookupErr).Debug("domain not found for routing", "domain", senderDomain)
 		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
 			Transport: "smtp",
 		}), nil
 	}
 
-	_ = sd // domain found — can be used for pool assignment in the future
+	plan, planErr := s.warmupRepo.GetRoutableByDomain(ctx, sd.GetID())
+	if planErr != nil {
+		log.WithError(planErr).Debug("warmup plan not found for routing", "domain", senderDomain)
+		plan = nil
+	}
+	if plan == nil || plan.PoolID == "" {
+		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
+			Transport: "smtp",
+		}), nil
+	}
+
+	ips, ipErr := s.ipRepo.GetByPoolID(ctx, plan.PoolID)
+	if ipErr != nil {
+		log.WithError(ipErr).Debug("IP pool lookup failed for routing", "pool_id", plan.PoolID)
+		ips = nil
+	}
+	if len(ips) == 0 {
+		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
+			Transport: "smtp",
+			PoolId:    plan.PoolID,
+		}), nil
+	}
+
+	for _, ip := range ips {
+		if strings.EqualFold(ip.State, stateActive) {
+			return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
+				Transport: fmt.Sprintf("smtp:[%s]:25", ip.IP),
+				PoolId:    plan.PoolID,
+			}), nil
+		}
+	}
 
 	return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
 		Transport: "smtp",
+		PoolId:    plan.PoolID,
 	}), nil
 }
 
@@ -172,3 +215,5 @@ func extractDomainFromEmail(email string) string {
 	}
 	return ""
 }
+
+var errTenantIDNotFound = errors.New("tenant ID not found in claims")

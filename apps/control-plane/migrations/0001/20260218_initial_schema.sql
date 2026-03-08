@@ -17,6 +17,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_mta_nodes_hostname ON mta_nodes(hostname) 
 CREATE INDEX IF NOT EXISTS idx_policies_tenant ON policies(tenant_id, enabled, priority) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_warmup_plans_pool ON warmup_plans(pool_id, state) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_suppressions_email ON suppressions(email) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_mail_messages_content_hash ON mail_messages(tenant_id, direction, content_hash) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_mail_messages_status ON mail_messages(tenant_id, direction, status) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_message_attachments_message ON message_attachments(message_id) WHERE deleted_at IS NULL;
 
 -- ============================================================
 -- Telemetry tables (time-partitioned, BaseModel columns for code consistency)

@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/pitabwire/util"
+
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	"github.com/pitabwire/util"
 )
 
 // DeliveryIngester is a SubscribeWorker that processes delivery events from the signals.delivery queue.

@@ -9,7 +9,7 @@ type WarmupPlan struct {
 	DomainID   string       `gorm:"type:varchar(50);index"`
 	Schedule   data.JSONMap `gorm:"type:jsonb;not null"`
 	CurrentDay int          `gorm:"default:0"`
-	State      string       `gorm:"type:varchar(20);not null;default:'ACTIVE'"`
+	State      string       `gorm:"type:varchar(20);not null;default:'NEW'"`
 }
 
 func (WarmupPlan) TableName() string { return "warmup_plans" }

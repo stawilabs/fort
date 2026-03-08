@@ -3,8 +3,9 @@ package dnsutil_test
 import (
 	"testing"
 
-	"github.com/antinvestor/stawi-email/pkg/dnsutil"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/antinvestor/stawi-email/pkg/dnsutil"
 )
 
 func TestAllPropagated(t *testing.T) {

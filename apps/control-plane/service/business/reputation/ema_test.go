@@ -1,16 +1,18 @@
-package reputation
+package reputation_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/reputation"
 )
 
 func TestEMA_Update(t *testing.T) {
-	ema := NewEMA(0.3)
+	ema := reputation.NewEMA(0.3)
 
 	// First value becomes the initial EMA
-	assert.Equal(t, 100.0, ema.Update(100))
+	assert.InDelta(t, 100.0, ema.Update(100), 0.01)
 
 	// Subsequent values are smoothed
 	v := ema.Update(110)
@@ -35,7 +37,7 @@ func TestDetectTrend(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := DetectTrend(tt.shortTerm, tt.longTerm, tt.threshold)
+			got := reputation.DetectTrend(tt.shortTerm, tt.longTerm, tt.threshold)
 			assert.Equal(t, tt.want, got)
 		})
 	}

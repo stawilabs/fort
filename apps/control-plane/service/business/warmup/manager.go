@@ -5,15 +5,25 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	internalevents "github.com/antinvestor/stawi-email/internal/events"
 	"github.com/pitabwire/frame/cache"
 	"github.com/pitabwire/frame/events"
 	"github.com/pitabwire/util"
+
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
+	internalevents "github.com/antinvestor/stawi-email/internal/events"
 )
 
 const warmupCacheName = "warmup"
+
+const (
+	warmupQuotaTTL         = 48 * time.Hour
+	warmupHealthLookback   = 24 * time.Hour
+	warmupBounceRateMax    = 0.05
+	warmupDeferralRateMax  = 0.15
+	warmupComplaintRateMax = 0.001
+	percentageMultiplier   = 100.0
+)
 
 // Manager handles IP warmup plan lifecycle.
 type Manager struct {
@@ -50,13 +60,17 @@ func (m *Manager) rawCache() cache.RawCache {
 }
 
 // CreatePlan creates a new warmup plan for a pool/domain combination.
-func (m *Manager) CreatePlan(ctx context.Context, tenantID, poolID, domainID string, schedule map[string]any) (*models.WarmupPlan, error) {
+func (m *Manager) CreatePlan(
+	ctx context.Context,
+	tenantID, poolID, domainID string,
+	schedule map[string]any,
+) (*models.WarmupPlan, error) {
 	plan := &models.WarmupPlan{
 		PoolID:     poolID,
 		DomainID:   domainID,
 		Schedule:   schedule,
 		CurrentDay: 0,
-		State:      "ACTIVE",
+		State:      "NEW",
 	}
 	plan.TenantID = tenantID
 
@@ -72,7 +86,7 @@ func (m *Manager) CreatePlan(ctx context.Context, tenantID, poolID, domainID str
 
 // CheckQuota checks if the daily send quota for an IP has been reached.
 // Uses a single atomic Valkey INCR for global per-IP quota enforcement.
-// Key format: warmup:quota:{ip}:{YYYY-MM-DD}
+// Key format: warmup:quota:{ip}:{YYYY-MM-DD}.
 func (m *Manager) CheckQuota(ctx context.Context, ip string, dailyLimit int64) (bool, int64, error) {
 	raw := m.rawCache()
 	if raw == nil {
@@ -91,7 +105,7 @@ func (m *Manager) CheckQuota(ctx context.Context, ip string, dailyLimit int64) (
 	// preventing unbounded key accumulation in Valkey.
 	exists, _ := raw.Exists(ctx, key)
 	if !exists {
-		_ = raw.Set(ctx, key, []byte("0"), 48*time.Hour)
+		_ = raw.Set(ctx, key, []byte("0"), warmupQuotaTTL)
 	}
 
 	newCount, err := raw.Increment(ctx, key, 1)
@@ -119,36 +133,39 @@ func (m *Manager) AdvanceDay(ctx context.Context, planID string) error {
 	}
 
 	// Check health gates over the last 24 hours
-	since := time.Now().Add(-24 * time.Hour)
+	since := time.Now().Add(-warmupHealthLookback)
 	domain := plan.DomainID // use domain for signal lookup
 
 	if domain != "" {
 		bounceRate, _ := m.deliveryEventRepo.GetBounceRate(ctx, domain, since)
-		if bounceRate > 0.05 {
+		if bounceRate > warmupBounceRateMax {
 			log.Warn("warmup gate failed: bounce rate too high",
 				"plan_id", planID, "bounce_rate", bounceRate)
-			return fmt.Errorf("bounce rate %.2f%% exceeds 5%% threshold", bounceRate*100)
+			return fmt.Errorf("bounce rate %.2f%% exceeds 5%% threshold", bounceRate*percentageMultiplier)
 		}
 
 		deferralRate, _ := m.deliveryEventRepo.GetDeferralRate(ctx, domain, since)
-		if deferralRate > 0.15 {
+		if deferralRate > warmupDeferralRateMax {
 			log.Warn("warmup gate failed: deferral rate too high",
 				"plan_id", planID, "deferral_rate", deferralRate)
-			return fmt.Errorf("deferral rate %.2f%% exceeds 15%% threshold", deferralRate*100)
+			return fmt.Errorf("deferral rate %.2f%% exceeds 15%% threshold", deferralRate*percentageMultiplier)
 		}
 
 		complaintRate, _ := m.complaintEventRepo.GetComplaintRate(ctx, domain, since)
-		if complaintRate > 0.001 {
+		if complaintRate > warmupComplaintRateMax {
 			log.Warn("warmup gate failed: complaint rate too high",
 				"plan_id", planID, "complaint_rate", complaintRate)
-			return fmt.Errorf("complaint rate %.4f%% exceeds 0.1%% threshold", complaintRate*100)
+			return fmt.Errorf("complaint rate %.4f%% exceeds 0.1%% threshold", complaintRate*percentageMultiplier)
 		}
 	}
 
 	// Advance day
 	plan.CurrentDay++
-	if _, err := m.warmupRepo.Update(ctx, plan); err != nil {
-		return fmt.Errorf("update plan: %w", err)
+	if plan.State == "NEW" {
+		plan.State = "WARMING"
+	}
+	if _, updateErr := m.warmupRepo.Update(ctx, plan); updateErr != nil {
+		return fmt.Errorf("update plan: %w", updateErr)
 	}
 
 	if emitErr := m.eventsMan.Emit(ctx, internalevents.WarmupDayAdvanced, &internalevents.WarmupDayAdvancedPayload{
@@ -173,8 +190,8 @@ func (m *Manager) PausePlan(ctx context.Context, planID string) error {
 	}
 
 	plan.State = "PAUSED"
-	if _, err := m.warmupRepo.Update(ctx, plan); err != nil {
-		return fmt.Errorf("update plan: %w", err)
+	if _, updateErr := m.warmupRepo.Update(ctx, plan); updateErr != nil {
+		return fmt.Errorf("update plan: %w", updateErr)
 	}
 
 	return nil
@@ -191,9 +208,9 @@ func (m *Manager) ResumePlan(ctx context.Context, planID string) error {
 		return fmt.Errorf("plan %s is not paused (state=%s)", planID, plan.State)
 	}
 
-	plan.State = "ACTIVE"
-	if _, err := m.warmupRepo.Update(ctx, plan); err != nil {
-		return fmt.Errorf("update plan: %w", err)
+	plan.State = "WARMING"
+	if _, updateErr := m.warmupRepo.Update(ctx, plan); updateErr != nil {
+		return fmt.Errorf("update plan: %w", updateErr)
 	}
 
 	return nil

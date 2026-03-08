@@ -2,11 +2,12 @@ package events
 
 import (
 	"context"
-	"fmt"
+	"errors"
+
+	"github.com/pitabwire/util"
 
 	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/identity"
 	internalevents "github.com/antinvestor/stawi-email/internal/events"
-	"github.com/pitabwire/util"
 )
 
 // DKIMRotationNeeded triggers DKIM key rotation when needed.
@@ -29,16 +30,19 @@ func (e *DKIMRotationNeeded) PayloadType() any {
 func (e *DKIMRotationNeeded) Validate(_ context.Context, payload any) error {
 	p, ok := payload.(*internalevents.DKIMRotationNeededPayload)
 	if !ok {
-		return fmt.Errorf("invalid payload type: expected *DKIMRotationNeededPayload")
+		return errors.New("invalid payload type: expected *DKIMRotationNeededPayload")
 	}
 	if p.DomainID == "" {
-		return fmt.Errorf("domain_id is required")
+		return errors.New("domain_id is required")
 	}
 	return nil
 }
 
 func (e *DKIMRotationNeeded) Execute(ctx context.Context, payload any) error {
-	p := payload.(*internalevents.DKIMRotationNeededPayload)
+	p, ok := payload.(*internalevents.DKIMRotationNeededPayload)
+	if !ok {
+		return errors.New("invalid payload type: expected *DKIMRotationNeededPayload")
+	}
 	log := util.Log(ctx)
 
 	log.Info("initiating DKIM key rotation",
