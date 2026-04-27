@@ -2,7 +2,9 @@ ARG TARGETOS=linux
 ARG TARGETARCH=amd64
 
 # ---------- Builder ----------
-FROM golang:1.25 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.25 AS builder
+ARG TARGETOS
+ARG TARGETARCH
 
 WORKDIR /app
 
