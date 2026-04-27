@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -102,10 +103,19 @@ func (bs *BaseTestSuite) CreateService(
 
 	// Run migrations — resolve path relative to this source file so tests
 	// work regardless of which package directory `go test` is invoked from.
+	// Apply each numbered subdirectory under migrations/ in lexicographic
+	// order so new migrations get picked up automatically.
 	_, thisFile, _, _ := runtime.Caller(0)
-	migrationPath := filepath.Join(filepath.Dir(thisFile), "..", "migrations", "0001")
-	err = repository.Migrate(ctx, svc.DatastoreManager(), migrationPath)
+	migrationsRoot := filepath.Join(filepath.Dir(thisFile), "..", "migrations")
+	migDirs, err := os.ReadDir(migrationsRoot)
 	require.NoError(t, err)
+	for _, entry := range migDirs {
+		if !entry.IsDir() {
+			continue
+		}
+		migErr := repository.Migrate(ctx, svc.DatastoreManager(), filepath.Join(migrationsRoot, entry.Name()))
+		require.NoError(t, migErr)
+	}
 
 	err = svc.Run(ctx, "")
 	require.NoError(t, err)

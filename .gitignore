@@ -1,6 +1,5 @@
 .env
 bin/
-gen/
 coverage.out
 vendor/
 *.exe
