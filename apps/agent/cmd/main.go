@@ -16,10 +16,10 @@ import (
 	"github.com/pitabwire/util"
 	"golang.org/x/sync/errgroup"
 
-	appconfig "github.com/antinvestor/stawi-email/apps/agent/config"
-	"github.com/antinvestor/stawi-email/apps/agent/service/logtail"
-	"github.com/antinvestor/stawi-email/apps/agent/service/postfix"
-	"github.com/antinvestor/stawi-email/apps/agent/service/upstream"
+	appconfig "github.com/stawilabs/fort/apps/agent/config"
+	"github.com/stawilabs/fort/apps/agent/service/logtail"
+	"github.com/stawilabs/fort/apps/agent/service/postfix"
+	"github.com/stawilabs/fort/apps/agent/service/upstream"
 )
 
 const (

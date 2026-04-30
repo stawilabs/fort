@@ -8,10 +8,10 @@ import (
 	"github.com/pitabwire/frame/events"
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/adapters/external/blocklist"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	internalevents "github.com/antinvestor/stawi-email/internal/events"
+	"github.com/stawilabs/fort/adapters/external/blocklist"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
+	internalevents "github.com/stawilabs/fort/internal/events"
 )
 
 const aggregatorLookback = 24 * time.Hour

@@ -11,7 +11,7 @@ import (
 
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/apps/agent/service/upstream"
+	"github.com/stawilabs/fort/apps/agent/service/upstream"
 )
 
 // TransportMap implements the Postfix TCP table protocol for transport lookups.

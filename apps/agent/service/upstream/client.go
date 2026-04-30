@@ -6,8 +6,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
-	"github.com/antinvestor/stawi-email/gen/go/deliverability/v1/deliverabilityv1connect"
+	deliverabilityv1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
+	"github.com/stawilabs/fort/gen/go/deliverability/v1/deliverabilityv1connect"
 )
 
 // Client wraps the AgentService Connect RPC client for the control plane.

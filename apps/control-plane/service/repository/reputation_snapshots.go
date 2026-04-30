@@ -10,7 +10,7 @@ import (
 	"github.com/pitabwire/frame/workerpool"
 	"gorm.io/gorm"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
 
 // ReputationSnapshotRepository handles database operations for ReputationSnapshot.

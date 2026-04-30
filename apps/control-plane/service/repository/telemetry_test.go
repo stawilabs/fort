@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
-	apptests "github.com/antinvestor/stawi-email/apps/control-plane/tests"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
+	apptests "github.com/stawilabs/fort/apps/control-plane/tests"
 )
 
 type TelemetryTestSuite struct {

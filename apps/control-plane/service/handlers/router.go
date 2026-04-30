@@ -14,8 +14,8 @@ import (
 
 	"github.com/pitabwire/frame/datastore/pool"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/feedback"
-	"github.com/antinvestor/stawi-email/gen/go/deliverability/v1/deliverabilityv1connect"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/feedback"
+	"github.com/stawilabs/fort/gen/go/deliverability/v1/deliverabilityv1connect"
 )
 
 const maxWebhookBodySize = 10 * 1024 * 1024 // 10MB

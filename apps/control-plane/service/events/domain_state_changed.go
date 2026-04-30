@@ -6,7 +6,7 @@ import (
 
 	"github.com/pitabwire/util"
 
-	internalevents "github.com/antinvestor/stawi-email/internal/events"
+	internalevents "github.com/stawilabs/fort/internal/events"
 )
 
 // DomainStateChanged notifies agents when a domain state changes.

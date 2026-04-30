@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/antinvestor/stawi-email/pkg/isp"
+	"github.com/stawilabs/fort/pkg/isp"
 )
 
 func TestClassify(t *testing.T) {

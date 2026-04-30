@@ -14,17 +14,17 @@ import (
 	"github.com/pitabwire/frame/frametests/definition"
 	"github.com/stretchr/testify/require"
 
-	dnsadapter "github.com/antinvestor/stawi-email/adapters/dns"
-	"github.com/antinvestor/stawi-email/adapters/dns/fake"
-	appconfig "github.com/antinvestor/stawi-email/apps/control-plane/config"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/domain"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/feedback"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/identity"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/policy"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/reputation"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/warmup"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	internaltests "github.com/antinvestor/stawi-email/internal/tests"
+	dnsadapter "github.com/stawilabs/fort/adapters/dns"
+	"github.com/stawilabs/fort/adapters/dns/fake"
+	appconfig "github.com/stawilabs/fort/apps/control-plane/config"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/domain"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/feedback"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/identity"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/policy"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/reputation"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/warmup"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
+	internaltests "github.com/stawilabs/fort/internal/tests"
 )
 
 // BaseTestSuite provides a fully-wired test environment for control-plane tests.

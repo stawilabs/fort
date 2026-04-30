@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/antinvestor/stawi-email/adapters/dns"
+	"github.com/stawilabs/fort/adapters/dns"
 )
 
 // Adapter is an in-memory DNS adapter for testing.

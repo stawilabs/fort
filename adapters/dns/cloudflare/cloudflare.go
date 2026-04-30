@@ -6,7 +6,7 @@ import (
 
 	cf "github.com/cloudflare/cloudflare-go"
 
-	"github.com/antinvestor/stawi-email/adapters/dns"
+	"github.com/stawilabs/fort/adapters/dns"
 )
 
 // Adapter implements dns.Adapter using the Cloudflare API.

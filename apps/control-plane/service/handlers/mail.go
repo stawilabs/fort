@@ -11,8 +11,8 @@ import (
 	"connectrpc.com/connect"
 	"github.com/pitabwire/frame/security"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/mail"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/mail"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
 
 type MailServer struct {

@@ -7,9 +7,9 @@ import (
 
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	"github.com/antinvestor/stawi-email/pkg/dmarc"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
+	"github.com/stawilabs/fort/pkg/dmarc"
 )
 
 // DMARCIngester processes DMARC aggregate report XML.

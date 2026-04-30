@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/antinvestor/stawi-email/pkg/arf"
+	"github.com/stawilabs/fort/pkg/arf"
 )
 
 func TestParseARF(t *testing.T) {

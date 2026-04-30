@@ -11,11 +11,11 @@ import (
 	"github.com/pitabwire/util"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
-	"github.com/antinvestor/stawi-email/gen/go/deliverability/v1/deliverabilityv1connect"
+	deliverabilityv1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
+	"github.com/stawilabs/fort/gen/go/deliverability/v1/deliverabilityv1connect"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 )
 
 // AgentServer implements the AgentService Connect RPC handler.

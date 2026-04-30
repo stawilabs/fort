@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
-	apptests "github.com/antinvestor/stawi-email/apps/control-plane/tests"
+	apptests "github.com/stawilabs/fort/apps/control-plane/tests"
 )
 
 type DomainManagerTestSuite struct {

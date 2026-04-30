@@ -11,7 +11,7 @@ import (
 
 	"github.com/pitabwire/util"
 
-	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
+	deliverabilityv1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
 )
 
 const (

@@ -10,7 +10,7 @@ import (
 	"github.com/pitabwire/frame/workerpool"
 	"gorm.io/gorm/clause"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
 
 // DeliveryEventRepository handles database operations for DeliveryEvent.

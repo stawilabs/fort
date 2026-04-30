@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/policy"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/policy"
 )
 
 func TestEvaluateCondition_Leaf(t *testing.T) {

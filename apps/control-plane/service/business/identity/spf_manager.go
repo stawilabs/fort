@@ -6,10 +6,10 @@ import (
 
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/adapters/dns"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	"github.com/antinvestor/stawi-email/pkg/dnszone"
-	"github.com/antinvestor/stawi-email/pkg/spf"
+	"github.com/stawilabs/fort/adapters/dns"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
+	"github.com/stawilabs/fort/pkg/dnszone"
+	"github.com/stawilabs/fort/pkg/spf"
 )
 
 const (

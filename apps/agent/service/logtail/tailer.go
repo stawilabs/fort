@@ -14,9 +14,9 @@ import (
 	"github.com/pitabwire/util"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
+	deliverabilityv1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
 
-	"github.com/antinvestor/stawi-email/apps/agent/service/upstream"
+	"github.com/stawilabs/fort/apps/agent/service/upstream"
 )
 
 // Tailer watches a Postfix mail log and reports delivery events to the control plane.

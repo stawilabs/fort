@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/antinvestor/stawi-email/adapters/external/blocklist"
+	"github.com/stawilabs/fort/adapters/external/blocklist"
 )
 
 func TestIsListed(t *testing.T) {

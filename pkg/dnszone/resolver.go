@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/antinvestor/stawi-email/adapters/dns"
+	"github.com/stawilabs/fort/adapters/dns"
 )
 
 // Resolve returns the DNS zone that should own records for the given fqdn.

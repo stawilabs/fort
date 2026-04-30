@@ -6,7 +6,7 @@ import (
 
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/feedback"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/feedback"
 )
 
 // ComplaintIngester is a SubscribeWorker that processes ARF complaint reports

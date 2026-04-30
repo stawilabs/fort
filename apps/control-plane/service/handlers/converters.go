@@ -3,11 +3,11 @@ package handlers
 import (
 	"strings"
 
-	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
+	deliverabilityv1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
 
 // --- SendingDomain converters ---

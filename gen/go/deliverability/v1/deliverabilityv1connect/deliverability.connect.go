@@ -8,7 +8,7 @@ import (
 	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
-	v1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
+	v1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
 	http "net/http"
 	strings "strings"
 )

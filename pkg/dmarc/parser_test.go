@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/antinvestor/stawi-email/pkg/dmarc"
+	"github.com/stawilabs/fort/pkg/dmarc"
 )
 
 const sampleReport = `<?xml version="1.0" encoding="UTF-8"?>

@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/suite"
 	"google.golang.org/protobuf/types/known/structpb"
 
-	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
+	deliverabilityv1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/handlers"
-	apptests "github.com/antinvestor/stawi-email/apps/control-plane/tests"
+	"github.com/stawilabs/fort/apps/control-plane/service/handlers"
+	apptests "github.com/stawilabs/fort/apps/control-plane/tests"
 )
 
 type HandlersTestSuite struct {

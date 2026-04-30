@@ -3,8 +3,8 @@ plugins:
   - remote: buf.build/protocolbuffers/go
     out: gen
     opt:
-      - module=github.com/antinvestor/stawi-email/gen
+      - module=github.com/stawilabs/fort/gen
   - remote: buf.build/connectrpc/go
     out: gen
     opt:
-      - module=github.com/antinvestor/stawi-email/gen
+      - module=github.com/stawilabs/fort/gen

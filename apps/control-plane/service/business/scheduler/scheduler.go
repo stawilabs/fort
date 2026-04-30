@@ -8,10 +8,10 @@ import (
 	"github.com/pitabwire/frame/datastore/pool"
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/adapters/external/blocklist"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/identity"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/warmup"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
+	"github.com/stawilabs/fort/adapters/external/blocklist"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/identity"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/warmup"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 )
 
 const (

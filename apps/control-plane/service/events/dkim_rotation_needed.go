@@ -6,8 +6,8 @@ import (
 
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/identity"
-	internalevents "github.com/antinvestor/stawi-email/internal/events"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/identity"
+	internalevents "github.com/stawilabs/fort/internal/events"
 )
 
 // DKIMRotationNeeded triggers DKIM key rotation when needed.

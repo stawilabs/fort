@@ -1,4 +1,4 @@
-module github.com/antinvestor/stawi-email
+module github.com/stawilabs/fort
 
 go 1.26
 

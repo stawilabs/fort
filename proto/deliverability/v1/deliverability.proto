@@ -6,7 +6,7 @@ import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/antinvestor/stawi-email/gen/go/deliverability/v1;deliverabilityv1";
+option go_package = "github.com/stawilabs/fort/gen/go/deliverability/v1;deliverabilityv1";
 
 // ===========================
 // ENUMS

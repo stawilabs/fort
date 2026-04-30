@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/reputation"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/reputation"
 )
 
 func TestEMA_Update(t *testing.T) {

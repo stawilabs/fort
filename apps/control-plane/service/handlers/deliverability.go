@@ -11,16 +11,16 @@ import (
 	"github.com/pitabwire/util"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	deliverabilityv1 "github.com/antinvestor/stawi-email/gen/go/deliverability/v1"
-	"github.com/antinvestor/stawi-email/gen/go/deliverability/v1/deliverabilityv1connect"
+	deliverabilityv1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
+	"github.com/stawilabs/fort/gen/go/deliverability/v1/deliverabilityv1connect"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/domain"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/identity"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/policy"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/reputation"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/warmup"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/domain"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/identity"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/policy"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/reputation"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/warmup"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 )
 
 // DeliverabilityServer implements the DeliverabilityService Connect RPC handler.

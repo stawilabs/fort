@@ -6,8 +6,8 @@ import (
 
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/policy"
-	internalevents "github.com/antinvestor/stawi-email/internal/events"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/policy"
+	internalevents "github.com/stawilabs/fort/internal/events"
 )
 
 // ReputationUpdated triggers policy evaluation when a reputation score changes.

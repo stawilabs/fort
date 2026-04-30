@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/antinvestor/stawi-email/internal/apperrors"
+	"github.com/stawilabs/fort/internal/apperrors"
 )
 
 func TestErrorString(t *testing.T) {

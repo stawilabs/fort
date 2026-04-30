@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/antinvestor/stawi-email/adapters/dns"
+	"github.com/stawilabs/fort/adapters/dns"
 )
 
 type fakeAdapter struct {

@@ -8,7 +8,7 @@ import (
 
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/business/reputation"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/reputation"
 )
 
 // ReputationSignal is a SubscribeWorker that triggers reputation recomputation

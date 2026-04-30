@@ -8,14 +8,14 @@ import (
 	"github.com/pitabwire/frame/events"
 	"github.com/pitabwire/util"
 
-	"github.com/antinvestor/stawi-email/adapters/dns"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/repository"
-	internalevents "github.com/antinvestor/stawi-email/internal/events"
-	"github.com/antinvestor/stawi-email/pkg/dkim"
-	"github.com/antinvestor/stawi-email/pkg/dnsutil"
-	"github.com/antinvestor/stawi-email/pkg/dnszone"
-	"github.com/antinvestor/stawi-email/pkg/spf"
+	"github.com/stawilabs/fort/adapters/dns"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
+	internalevents "github.com/stawilabs/fort/internal/events"
+	"github.com/stawilabs/fort/pkg/dkim"
+	"github.com/stawilabs/fort/pkg/dnsutil"
+	"github.com/stawilabs/fort/pkg/dnszone"
+	"github.com/stawilabs/fort/pkg/spf"
 )
 
 const (

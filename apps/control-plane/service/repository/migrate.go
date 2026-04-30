@@ -5,7 +5,7 @@ import (
 
 	"github.com/pitabwire/frame/datastore"
 
-	"github.com/antinvestor/stawi-email/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
 
 // Migrate runs database migrations: first GORM AutoMigrate for core entity models,
