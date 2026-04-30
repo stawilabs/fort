@@ -77,6 +77,13 @@ smtpd_policy_service_default_action = DUNNO
 
 For inbound delivery, use a pipe, content filter, or local policy that posts accepted `.eml` messages to `/v1/messages/inbound`.
 
+Committed examples are included in:
+
+- [`deploy/postfix/main.cf.example`](../deploy/postfix/main.cf.example)
+- [`deploy/postfix/master.cf.example`](../deploy/postfix/master.cf.example)
+- [`deploy/postfix/postfix-ingest.env.example`](../deploy/postfix/postfix-ingest.env.example)
+- [`scripts/postfix-pipe-to-stawi.sh`](../scripts/postfix-pipe-to-stawi.sh)
+
 Example Postfix pipe invocation:
 
 ```bash
@@ -86,3 +93,16 @@ cat message.eml | \
   ENVELOPE_FROM=sender@example.com \
   ./scripts/ingest-rfc822.sh tenant_123 user@example.net
 ```
+
+Example Postfix-native flow:
+
+1. Copy `deploy/postfix/main.cf.example` and `deploy/postfix/master.cf.example` into the MTA host.
+2. Install `scripts/postfix-pipe-to-stawi.sh` and `scripts/ingest-rfc822.sh` somewhere Postfix can execute, for example `/opt/stawi/scripts/`.
+3. Copy `deploy/postfix/postfix-ingest.env.example` to `/etc/stawi/postfix-ingest.env` and set the real tenant, token, and control-plane URL.
+4. Reload Postfix.
+
+With that in place:
+
+- outbound mail uses the stawi agent policy and transport services
+- accepted inbound mail is piped into `/v1/messages/inbound`
+- raw RFC822 + attachments are stored in Files

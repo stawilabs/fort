@@ -5,3 +5,4 @@ vendor/
 *.exe
 *.test
 *.prof
+WORK_STATE.md

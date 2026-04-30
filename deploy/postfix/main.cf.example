@@ -1,0 +1,41 @@
+# Stawi Email + Postfix example
+#
+# Copy this into your Postfix deployment and adapt the domain-specific values.
+# This file wires:
+# - outbound policy checks through the stawi agent
+# - outbound transport lookups through the stawi agent
+# - inbound local delivery into the stawi ingest pipe
+
+compatibility_level = 3.6
+
+myhostname = mail.example.com
+mydomain = example.com
+myorigin = $mydomain
+
+inet_interfaces = all
+inet_protocols = all
+
+mydestination = localhost
+relay_domains =
+virtual_transport = stawi_inbound:
+
+recipient_delimiter = +
+maillog_file = /var/log/mail.log
+
+smtpd_banner = $myhostname ESMTP stawi-email
+
+smtpd_recipient_restrictions =
+    permit_mynetworks,
+    reject_unauth_destination,
+    check_policy_service inet:127.0.0.1:10025
+
+smtpd_policy_service_default_action = DUNNO
+
+# Outbound routing is delegated to the local stawi agent transport map.
+transport_maps = tcp:127.0.0.1:10026
+
+# Submission still uses normal Postfix delivery; stawi only decides policy/routing.
+default_transport = smtp
+
+# TLS and SASL are intentionally omitted here because they are deployment-specific.
+# Add your normal submission/authentication settings on top of this baseline.
