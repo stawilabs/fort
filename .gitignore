@@ -6,3 +6,10 @@ vendor/
 *.test
 *.prof
 WORK_STATE.md
+
+# Dart/Flutter build artifacts
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+build/
