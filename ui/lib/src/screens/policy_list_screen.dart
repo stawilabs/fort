@@ -43,7 +43,7 @@ class _PolicyListScreenState extends ConsumerState<PolicyListScreen> {
         onSearch: (query) => setState(() => _searchQuery = query),
         searchHint: 'Search policies...',
         onRowNavigate: (policy) => context.go(
-          '/fort/policies/edit/${policy.id}',
+          '/services/fort/policies/${policy.id}',
           extra: policy,
         ),
         rowBuilder: (policy, selected, onSelect) => DataRow(
@@ -75,7 +75,7 @@ class _PolicyListScreenState extends ConsumerState<PolicyListScreen> {
         ),
         actions: [
           FilledButton.icon(
-            onPressed: () => context.go('/fort/policies/edit'),
+            onPressed: () => context.go('/services/fort/policies/new'),
             icon: const Icon(Icons.add),
             label: const Text('New Policy'),
           ),

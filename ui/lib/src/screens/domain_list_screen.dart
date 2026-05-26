@@ -45,7 +45,7 @@ class _DomainListScreenState extends ConsumerState<DomainListScreen> {
         onSearch: (query) => setState(() => _searchQuery = query),
         searchHint: 'Search domains...',
         onRowNavigate: (domain) =>
-            context.go('/fort/domains/detail/${domain.id}', extra: domain),
+            context.go('/services/fort/domains/${domain.id}', extra: domain),
         rowBuilder: (domain, selected, onSelect) => DataRow(
           selected: selected,
           onSelectChanged: (_) => onSelect(),

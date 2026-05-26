@@ -21,7 +21,7 @@ class FortRouteModule extends RouteModule {
   @override
   List<RouteBase> buildRoutes() => [
         GoRoute(
-          path: '/fort',
+          path: '/services/fort',
           builder: (context, state) => const FortDashboardScreen(),
           routes: [
             GoRoute(
@@ -29,7 +29,7 @@ class FortRouteModule extends RouteModule {
               builder: (context, state) => const DomainListScreen(),
               routes: [
                 GoRoute(
-                  path: 'detail/:id',
+                  path: ':id',
                   builder: (context, state) => DomainDetailScreen(
                     domainId: state.pathParameters['id']!,
                     initialDomain: state.extra as SendingDomain?,
@@ -42,7 +42,7 @@ class FortRouteModule extends RouteModule {
               builder: (context, state) => const IPPoolListScreen(),
               routes: [
                 GoRoute(
-                  path: 'detail/:id',
+                  path: ':id',
                   builder: (context, state) => IPPoolDetailScreen(
                     poolId: state.pathParameters['id']!,
                     initialPool: state.extra as IPPool?,
@@ -55,15 +55,17 @@ class FortRouteModule extends RouteModule {
               builder: (context, state) => const PolicyListScreen(),
               routes: [
                 GoRoute(
-                  path: 'edit',
-                  builder: (context, state) => const PolicyEditScreen(),
-                ),
-                GoRoute(
-                  path: 'edit/:id',
-                  builder: (context, state) => PolicyEditScreen(
-                    policyId: state.pathParameters['id']!,
-                    initialPolicy: state.extra as Policy?,
-                  ),
+                  path: ':id',
+                  builder: (context, state) {
+                    final id = state.pathParameters['id']!;
+                    if (id == 'new') {
+                      return const PolicyEditScreen();
+                    }
+                    return PolicyEditScreen(
+                      policyId: id,
+                      initialPolicy: state.extra as Policy?,
+                    );
+                  },
                 ),
               ],
             ),
@@ -90,56 +92,56 @@ class FortRouteModule extends RouteModule {
           label: 'Deliverability',
           icon: Icons.mark_email_read_outlined,
           activeIcon: Icons.mark_email_read,
-          route: '/fort',
+          route: '/services/fort',
           requiredPermissions: const {'fort_domain_view'},
           children: [
             NavItem(
               id: 'fort-dashboard',
               label: 'Dashboard',
               icon: Icons.dashboard_outlined,
-              route: '/fort',
+              route: '/services/fort',
               requiredPermissions: const {'fort_domain_view'},
             ),
             NavItem(
               id: 'fort-domains',
               label: 'Domains',
               icon: Icons.dns_outlined,
-              route: '/fort/domains',
+              route: '/services/fort/domains',
               requiredPermissions: const {'fort_domain_view'},
             ),
             NavItem(
               id: 'fort-pools',
               label: 'IP Pools',
               icon: Icons.hub_outlined,
-              route: '/fort/pools',
+              route: '/services/fort/pools',
               requiredPermissions: const {'fort_pool_manage'},
             ),
             NavItem(
               id: 'fort-policies',
               label: 'Policies',
               icon: Icons.policy_outlined,
-              route: '/fort/policies',
+              route: '/services/fort/policies',
               requiredPermissions: const {'fort_policy_manage'},
             ),
             NavItem(
               id: 'fort-reputation',
               label: 'Reputation',
               icon: Icons.trending_up_outlined,
-              route: '/fort/reputation',
+              route: '/services/fort/reputation',
               requiredPermissions: const {'fort_reputation_view'},
             ),
             NavItem(
               id: 'fort-nodes',
               label: 'MTA Nodes',
               icon: Icons.storage_outlined,
-              route: '/fort/nodes',
+              route: '/services/fort/nodes',
               requiredPermissions: const {'fort_node_view'},
             ),
             NavItem(
               id: 'fort-suppression',
               label: 'Suppression',
               icon: Icons.block_outlined,
-              route: '/fort/suppression',
+              route: '/services/fort/suppression',
               requiredPermissions: const {'fort_suppression_manage'},
             ),
           ],
@@ -148,17 +150,16 @@ class FortRouteModule extends RouteModule {
 
   @override
   Map<String, Set<String>> get routePermissions => {
-        '/fort': {'fort_domain_view'},
-        '/fort/domains': {'fort_domain_view'},
-        '/fort/domains/detail/:id': {'fort_domain_view'},
-        '/fort/pools': {'fort_pool_manage'},
-        '/fort/pools/detail/:id': {'fort_pool_manage'},
-        '/fort/policies': {'fort_policy_manage'},
-        '/fort/policies/edit': {'fort_policy_manage'},
-        '/fort/policies/edit/:id': {'fort_policy_manage'},
-        '/fort/reputation': {'fort_reputation_view'},
-        '/fort/nodes': {'fort_node_view'},
-        '/fort/suppression': {'fort_suppression_manage'},
+        '/services/fort': {'fort_domain_view'},
+        '/services/fort/domains': {'fort_domain_view'},
+        '/services/fort/domains/:id': {'fort_domain_view'},
+        '/services/fort/pools': {'fort_pool_manage'},
+        '/services/fort/pools/:id': {'fort_pool_manage'},
+        '/services/fort/policies': {'fort_policy_manage'},
+        '/services/fort/policies/:id': {'fort_policy_manage'},
+        '/services/fort/reputation': {'fort_reputation_view'},
+        '/services/fort/nodes': {'fort_node_view'},
+        '/services/fort/suppression': {'fort_suppression_manage'},
       };
 
   @override

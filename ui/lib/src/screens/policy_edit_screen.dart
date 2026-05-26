@@ -196,7 +196,7 @@ class _PolicyEditScreenState extends ConsumerState<PolicyEditScreen> {
     }
 
     if (mounted && !ref.read(policyNotifierProvider).hasError) {
-      context.go('/fort/policies');
+      context.go('/services/fort/policies');
     }
   }
 }

@@ -42,7 +42,7 @@ class _IPPoolListScreenState extends ConsumerState<IPPoolListScreen> {
         onSearch: (query) => setState(() => _searchQuery = query),
         searchHint: 'Search pools...',
         onRowNavigate: (pool) =>
-            context.go('/fort/ip-pools/detail/${pool.id}', extra: pool),
+            context.go('/services/fort/pools/${pool.id}', extra: pool),
         rowBuilder: (pool, selected, onSelect) => DataRow(
           selected: selected,
           onSelectChanged: (_) => onSelect(),
