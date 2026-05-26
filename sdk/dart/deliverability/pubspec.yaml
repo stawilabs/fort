@@ -1,0 +1,23 @@
+name: antinvestor_api_deliverability
+description: Dart client library for Fort Email Deliverability Service
+version: 0.1.0
+repository: https://github.com/stawilabs/fort
+homepage: https://github.com/stawilabs/fort
+
+environment:
+  sdk: ^3.3.0
+
+dependencies:
+  protobuf: ^4.2.0
+  connectrpc: ^1.0.0
+  fixnum: ^1.1.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.28.0
+
+topics:
+  - grpc
+  - protobuf
+  - api-client
+  - email-deliverability
