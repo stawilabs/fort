@@ -5443,7 +5443,7 @@ const file_deliverability_proto_rawDesc = "" +
 	"\x0eReportDelivery\x12(.deliverability.v1.ReportDeliveryRequest\x1a).deliverability.v1.ReportDeliveryResponse\x12Y\n" +
 	"\n" +
 	"GetRouting\x12$.deliverability.v1.GetRoutingRequest\x1a%.deliverability.v1.GetRoutingResponse\x12^\n" +
-	"\tHeartbeat\x12'.deliverability.v1.NodeHeartbeatRequest\x1a(.deliverability.v1.NodeHeartbeatResponseBNZLgithub.com/stawilabs/fort/gen/go/deliverability/v1;deliverabilityv1b\x06proto3"
+	"\tHeartbeat\x12'.deliverability.v1.NodeHeartbeatRequest\x1a(.deliverability.v1.NodeHeartbeatResponseBEZCgithub.com/stawilabs/fort/gen/go/deliverability/v1;deliverabilityv1b\x06proto3"
 
 var (
 	file_deliverability_proto_rawDescOnce sync.Once
