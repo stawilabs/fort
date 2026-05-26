@@ -7,7 +7,7 @@ final warmupPlanByIdProvider =
     FutureProvider.autoDispose.family<WarmupPlan?, String>((ref, id) async {
   final client = ref.watch(deliverabilityServiceClientProvider);
   final request = GetWarmupPlanRequest()..id = id;
-  final response = await client.getWarmupPlan(null, request);
+  final response = await client.getWarmupPlan(request);
   return response.hasData() ? response.data : null;
 });
 
@@ -25,7 +25,7 @@ class WarmupNotifier extends Notifier<AsyncValue<void>> {
       final request = CreateWarmupPlanRequest()
         ..poolId = poolId
         ..domainId = domainId;
-      await client.createWarmupPlan(null, request);
+      await client.createWarmupPlan(request);
     });
   }
 
@@ -34,7 +34,7 @@ class WarmupNotifier extends Notifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(deliverabilityServiceClientProvider);
       final request = PauseWarmupRequest()..id = id;
-      await client.pauseWarmup(null, request);
+      await client.pauseWarmup(request);
       ref.invalidate(warmupPlanByIdProvider(id));
     });
   }
@@ -44,7 +44,7 @@ class WarmupNotifier extends Notifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(deliverabilityServiceClientProvider);
       final request = ResumeWarmupRequest()..id = id;
-      await client.resumeWarmup(null, request);
+      await client.resumeWarmup(request);
       ref.invalidate(warmupPlanByIdProvider(id));
     });
   }

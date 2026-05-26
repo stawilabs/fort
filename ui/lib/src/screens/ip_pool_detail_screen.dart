@@ -1,5 +1,4 @@
 import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
-import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,7 +20,7 @@ class IPPoolDetailScreen extends ConsumerWidget {
     final poolAsync = ref.watch(ipPoolByIdProvider(poolId));
     final notifierState = ref.watch(ipPoolNotifierProvider);
 
-    final pool = poolAsync.valueOrNull ?? initialPool;
+    final pool = poolAsync.value ?? initialPool;
     if (pool == null) {
       return poolAsync.when(
         loading: () => const Scaffold(

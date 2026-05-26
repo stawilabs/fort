@@ -25,6 +25,6 @@ final nodeSearchProvider = FutureProvider.autoDispose
   final request = ListNodesRequest()
     ..query = params.query
     ..pageSize = 100;
-  final response = await client.listNodes(null, request);
+  final response = await client.listNodes(request);
   return response.data;
 });

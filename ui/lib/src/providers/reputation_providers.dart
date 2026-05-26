@@ -29,7 +29,7 @@ final reputationProvider = FutureProvider.autoDispose
     ..domain = params.domain
     ..ip = params.ip
     ..isp = params.isp;
-  final response = await client.getReputation(null, request);
+  final response = await client.getReputation(request);
   return response.hasData() ? response.data : null;
 });
 
@@ -77,6 +77,6 @@ final reputationHistoryProvider = FutureProvider.autoDispose
   if (params.end != null) {
     request.end = Timestamp.fromDateTime(params.end!.toUtc());
   }
-  final response = await client.getReputationHistory(null, request);
+  final response = await client.getReputationHistory(request);
   return response.data;
 });

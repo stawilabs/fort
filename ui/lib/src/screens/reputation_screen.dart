@@ -1,4 +1,3 @@
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,7 +23,7 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
     final theme = Theme.of(context);
     final domainsAsync =
         ref.watch(domainSearchProvider(const DomainSearchParams()));
-    final domains = domainsAsync.valueOrNull ?? [];
+    final domains = domainsAsync.value ?? [];
 
     return Scaffold(
       appBar: AppBar(title: const Text('Reputation')),
@@ -42,7 +41,7 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
 
           // Domain selector
           DropdownButtonFormField<String>(
-            value: _selectedDomain,
+            initialValue: _selectedDomain,
             decoration: const InputDecoration(
               labelText: 'Select domain',
               border: OutlineInputBorder(),

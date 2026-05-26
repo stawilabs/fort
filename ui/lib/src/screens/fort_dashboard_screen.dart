@@ -1,9 +1,7 @@
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers/domain_providers.dart';
 import '../providers/stats_providers.dart';
 
 class FortDashboardScreen extends ConsumerWidget {
@@ -12,8 +10,6 @@ class FortDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(fortStatsProvider);
-    final domainsAsync =
-        ref.watch(domainSearchProvider(const DomainSearchParams()));
     final healthAsync = ref.watch(systemHealthProvider);
 
     final events = <ServiceEvent>[
@@ -97,7 +93,6 @@ class _DomainStateSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final total = active + suspended + other;
     if (total == 0) {
       return const Center(child: Text('No domains'));

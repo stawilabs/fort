@@ -1,5 +1,4 @@
 import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
-import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,7 +25,7 @@ class DomainDetailScreen extends ConsumerWidget {
     final dkimKeysAsync = ref.watch(dkimKeysProvider(domainId));
     final notifierState = ref.watch(domainNotifierProvider);
 
-    final domain = domainAsync.valueOrNull ?? initialDomain;
+    final domain = domainAsync.value ?? initialDomain;
     if (domain == null) {
       return domainAsync.when(
         loading: () => const Scaffold(
@@ -42,8 +41,8 @@ class DomainDetailScreen extends ConsumerWidget {
     }
 
     final theme = Theme.of(context);
-    final health = healthAsync.valueOrNull;
-    final dkimKeys = dkimKeysAsync.valueOrNull ?? [];
+    final health = healthAsync.value;
+    final dkimKeys = dkimKeysAsync.value ?? [];
     final isActive = domain.state == DomainState.DOMAIN_STATE_ACTIVE;
     final isSuspended = domain.state == DomainState.DOMAIN_STATE_SUSPENDED;
     final isPending =

@@ -25,7 +25,7 @@ final ipPoolSearchProvider = FutureProvider.autoDispose
   final request = ListIPPoolsRequest()
     ..query = params.query
     ..pageSize = 100;
-  final response = await client.listIPPools(null, request);
+  final response = await client.listIPPools(request);
   return response.data;
 });
 
@@ -33,7 +33,7 @@ final ipPoolByIdProvider =
     FutureProvider.autoDispose.family<IPPool?, String>((ref, id) async {
   final client = ref.watch(deliverabilityServiceClientProvider);
   final request = GetIPPoolRequest()..id = id;
-  final response = await client.getIPPool(null, request);
+  final response = await client.getIPPool(request);
   return response.data;
 });
 
@@ -49,7 +49,7 @@ class IPPoolNotifier extends Notifier<AsyncValue<void>> {
       if (purpose != null) {
         request.purpose = purpose;
       }
-      await client.createIPPool(null, request);
+      await client.createIPPool(request);
       ref.invalidate(ipPoolSearchProvider);
     });
   }
@@ -64,7 +64,7 @@ class IPPoolNotifier extends Notifier<AsyncValue<void>> {
       if (ptrRecord != null) {
         request.ptrRecord = ptrRecord;
       }
-      await client.addIPToPool(null, request);
+      await client.addIPToPool(request);
       ref.invalidate(ipPoolByIdProvider(poolId));
     });
   }
@@ -76,7 +76,7 @@ class IPPoolNotifier extends Notifier<AsyncValue<void>> {
       final request = RemoveIPFromPoolRequest()
         ..poolId = poolId
         ..ipId = ipId;
-      await client.removeIPFromPool(null, request);
+      await client.removeIPFromPool(request);
       ref.invalidate(ipPoolByIdProvider(poolId));
     });
   }
@@ -88,7 +88,7 @@ class IPPoolNotifier extends Notifier<AsyncValue<void>> {
       final request = PausePoolRequest()
         ..poolId = poolId
         ..reason = reason;
-      await client.pausePool(null, request);
+      await client.pausePool(request);
       ref.invalidate(ipPoolSearchProvider);
       ref.invalidate(ipPoolByIdProvider(poolId));
     });
@@ -99,7 +99,7 @@ class IPPoolNotifier extends Notifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(deliverabilityServiceClientProvider);
       final request = ResumePoolRequest()..poolId = poolId;
-      await client.resumePool(null, request);
+      await client.resumePool(request);
       ref.invalidate(ipPoolSearchProvider);
       ref.invalidate(ipPoolByIdProvider(poolId));
     });

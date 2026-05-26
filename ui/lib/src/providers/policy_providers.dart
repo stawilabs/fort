@@ -25,7 +25,7 @@ final policySearchProvider = FutureProvider.autoDispose
   final request = ListPoliciesRequest()
     ..query = params.query
     ..pageSize = 100;
-  final response = await client.listPolicies(null, request);
+  final response = await client.listPolicies(request);
   return response.data;
 });
 
@@ -46,7 +46,7 @@ class PolicyNotifier extends Notifier<AsyncValue<void>> {
       if (description != null) request.description = description;
       if (priority != null) request.priority = priority;
       if (cooldownSeconds != null) request.cooldownSeconds = cooldownSeconds;
-      await client.createPolicy(null, request);
+      await client.createPolicy(request);
       ref.invalidate(policySearchProvider);
     });
   }
@@ -68,7 +68,7 @@ class PolicyNotifier extends Notifier<AsyncValue<void>> {
       if (priority != null) request.priority = priority;
       if (enabled != null) request.enabled = enabled;
       if (cooldownSeconds != null) request.cooldownSeconds = cooldownSeconds;
-      await client.updatePolicy(null, request);
+      await client.updatePolicy(request);
       ref.invalidate(policySearchProvider);
     });
   }
@@ -78,7 +78,7 @@ class PolicyNotifier extends Notifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(deliverabilityServiceClientProvider);
       final request = DeletePolicyRequest()..id = id;
-      await client.deletePolicy(null, request);
+      await client.deletePolicy(request);
       ref.invalidate(policySearchProvider);
     });
   }

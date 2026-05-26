@@ -7,7 +7,7 @@ import 'fort_transport_provider.dart';
 final systemHealthProvider =
     FutureProvider.autoDispose<GetSystemHealthResponse>((ref) async {
   final client = ref.watch(deliverabilityServiceClientProvider);
-  return client.getSystemHealth(null, GetSystemHealthRequest());
+  return client.getSystemHealth(GetSystemHealthRequest());
 });
 
 class FortStats {

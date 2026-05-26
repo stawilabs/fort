@@ -89,7 +89,7 @@ class _IPPoolListScreenState extends ConsumerState<IPPoolListScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: selectedPurpose,
+                initialValue: selectedPurpose,
                 decoration: const InputDecoration(labelText: 'Purpose'),
                 items: const [
                   DropdownMenuItem(

@@ -26,7 +26,7 @@ final domainSearchProvider = FutureProvider.autoDispose
   final request = ListDomainsRequest()
     ..query = params.query
     ..pageSize = 100;
-  final response = await client.listDomains(null, request);
+  final response = await client.listDomains(request);
   return response.data;
 });
 
@@ -34,7 +34,7 @@ final domainByIdProvider =
     FutureProvider.autoDispose.family<SendingDomain?, String>((ref, id) async {
   final client = ref.watch(deliverabilityServiceClientProvider);
   final request = GetDomainRequest()..id = id;
-  final response = await client.getDomain(null, request);
+  final response = await client.getDomain(request);
   return response.data;
 });
 
@@ -43,7 +43,7 @@ final domainHealthProvider =
         (ref, domainId) async {
   final client = ref.watch(deliverabilityServiceClientProvider);
   final request = GetDomainHealthRequest()..domainId = domainId;
-  return client.getDomainHealth(null, request);
+  return client.getDomainHealth(request);
 });
 
 final dkimKeysProvider =
@@ -51,7 +51,7 @@ final dkimKeysProvider =
         (ref, domainId) async {
   final client = ref.watch(deliverabilityServiceClientProvider);
   final request = ListDKIMKeysRequest()..domainId = domainId;
-  final response = await client.listDKIMKeys(null, request);
+  final response = await client.listDKIMKeys(request);
   return response.data;
 });
 
@@ -67,7 +67,7 @@ class DomainNotifier extends Notifier<AsyncValue<void>> {
       if (dnsProviderId != null) {
         request.dnsProviderId = dnsProviderId;
       }
-      await client.createDomain(null, request);
+      await client.createDomain(request);
       ref.invalidate(domainSearchProvider);
     });
   }
@@ -77,7 +77,7 @@ class DomainNotifier extends Notifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(deliverabilityServiceClientProvider);
       final request = VerifyDomainRequest()..id = id;
-      await client.verifyDomain(null, request);
+      await client.verifyDomain(request);
       ref.invalidate(domainSearchProvider);
       ref.invalidate(domainByIdProvider(id));
     });
@@ -90,7 +90,7 @@ class DomainNotifier extends Notifier<AsyncValue<void>> {
       final request = PauseDomainRequest()
         ..domainId = domainId
         ..reason = reason;
-      await client.pauseDomain(null, request);
+      await client.pauseDomain(request);
       ref.invalidate(domainSearchProvider);
       ref.invalidate(domainByIdProvider(domainId));
     });
@@ -101,7 +101,7 @@ class DomainNotifier extends Notifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(deliverabilityServiceClientProvider);
       final request = ResumeDomainRequest()..domainId = domainId;
-      await client.resumeDomain(null, request);
+      await client.resumeDomain(request);
       ref.invalidate(domainSearchProvider);
       ref.invalidate(domainByIdProvider(domainId));
     });
@@ -112,7 +112,7 @@ class DomainNotifier extends Notifier<AsyncValue<void>> {
     state = await AsyncValue.guard(() async {
       final client = ref.read(deliverabilityServiceClientProvider);
       final request = DeleteDomainRequest()..id = id;
-      await client.deleteDomain(null, request);
+      await client.deleteDomain(request);
       ref.invalidate(domainSearchProvider);
     });
   }
@@ -124,7 +124,7 @@ class DomainNotifier extends Notifier<AsyncValue<void>> {
       final request = RotateDKIMRequest()
         ..domainId = domainId
         ..algorithm = algorithm;
-      await client.rotateDKIM(null, request);
+      await client.rotateDKIM(request);
       ref.invalidate(dkimKeysProvider(domainId));
       ref.invalidate(domainHealthProvider(domainId));
     });

@@ -7,5 +7,5 @@ final suppressionCheckProvider = FutureProvider.autoDispose
     .family<CheckSuppressionResponse, String>((ref, email) async {
   final client = ref.watch(deliverabilityServiceClientProvider);
   final request = CheckSuppressionRequest()..email = email;
-  return client.checkSuppression(null, request);
+  return client.checkSuppression(request);
 });
