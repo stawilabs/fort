@@ -31,7 +31,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
      -o /app/binary ./apps/agent/cmd/main.go
 
 # ---------- Final ----------
-FROM cgr.dev/chainguard/static:latest
+FROM --platform=$TARGETPLATFORM cgr.dev/chainguard/static:latest
 
 LABEL maintainer="Antinvestor <dev@antinvestor.com>"
 
