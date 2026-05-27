@@ -2,7 +2,6 @@ name: antinvestor_ui_fort
 description: Flutter UI widgets for Fort Email Deliverability control plane
 version: 0.1.0
 repository: https://github.com/stawilabs/fort
-publish_to: none
 
 environment:
   sdk: ^3.3.0
@@ -12,13 +11,12 @@ dependencies:
   flutter:
     sdk: flutter
   antinvestor_ui_core: ^0.2.0
-  antinvestor_api_deliverability:
-    path: ../sdk/dart/deliverability
+  antinvestor_api_deliverability: ^0.1.0
   connectrpc: ^1.0.0
   flutter_riverpod: ^3.3.1
   go_router: ^17.2.0
   protobuf: ^4.2.0
-  fl_chart: ^0.70.0
+  fl_chart: ^1.2.0
   riverpod_annotation: ^4.0.2
 
 dev_dependencies:
