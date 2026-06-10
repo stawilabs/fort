@@ -13,3 +13,6 @@ WORK_STATE.md
 .flutter-plugins-dependencies
 pubspec.lock
 build/
+
+# Local-only pub dependency overrides (unpublished ui_core)
+pubspec_overrides.yaml
