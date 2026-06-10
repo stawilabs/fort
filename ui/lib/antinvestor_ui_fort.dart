@@ -5,6 +5,11 @@
 /// management. Plugs into Thesa via RouteModule and ServiceRegistry.
 library;
 
+// Analytics
+export 'src/analytics/analytics_states.dart';
+export 'src/analytics/fort_activity_section.dart';
+export 'src/analytics/fort_analytics_spec.dart';
+
 // Providers
 export 'src/providers/fort_transport_provider.dart';
 export 'src/providers/tenancy_aware_providers.dart';

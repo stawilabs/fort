@@ -2,6 +2,7 @@ import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../analytics/fort_activity_section.dart';
 import '../providers/stats_providers.dart';
 
 class FortDashboardScreen extends ConsumerWidget {
@@ -58,23 +59,32 @@ class FortDashboardScreen extends ConsumerWidget {
       chartWidget: _DomainStateSummary(
         active: stats.activeDomains,
         suspended: stats.suspendedDomains,
-        other: stats.totalDomains -
-            stats.activeDomains -
-            stats.suspendedDomains,
+        other:
+            stats.totalDomains - stats.activeDomains - stats.suspendedDomains,
       ),
       events: events,
       onViewAllEvents: events.isNotEmpty ? () {} : null,
-      bottomSection: healthAsync.when(
-        data: (_) => null,
-        loading: () => const Padding(
-          padding: EdgeInsets.all(16),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-        error: (e, _) => Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text('Failed to load system health: $e',
-              style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        ),
+      bottomSection: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          healthAsync.when(
+            data: (_) => const SizedBox.shrink(),
+            loading: () => const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (e, _) => Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Failed to load system health: $e',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          ),
+          // Gate-backed activity trends (delivery events, complaints,
+          // policy decisions, verifications) from the Thesa analytics API.
+          const FortActivitySection(),
+        ],
       ),
     );
   }
@@ -113,7 +123,12 @@ class _DomainStateSummary extends StatelessWidget {
   }
 
   Widget _bar(
-      BuildContext context, String label, int count, int total, Color color) {
+    BuildContext context,
+    String label,
+    int count,
+    int total,
+    Color color,
+  ) {
     final fraction = total > 0 ? count / total : 0.0;
     final theme = Theme.of(context);
     return Row(
@@ -134,10 +149,13 @@ class _DomainStateSummary extends StatelessWidget {
         const SizedBox(width: 8),
         SizedBox(
           width: 32,
-          child: Text('$count',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
-              textAlign: TextAlign.end),
+          child: Text(
+            '$count',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.end,
+          ),
         ),
       ],
     );
