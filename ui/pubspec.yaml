@@ -1,6 +1,6 @@
 name: antinvestor_ui_fort
 description: Flutter UI widgets for Fort Email Deliverability control plane
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/stawilabs/fort
 
 environment:
