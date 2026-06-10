@@ -9,6 +9,7 @@ import (
 	"github.com/pitabwire/util"
 
 	"github.com/stawilabs/fort/adapters/dns"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/metrics"
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 	internalevents "github.com/stawilabs/fort/internal/events"
@@ -112,6 +113,8 @@ func (m *DKIMManager) RotateKey(ctx context.Context, domainID string) (*models.D
 	if _, updateErr := m.dkimRepo.Update(ctx, newKey); updateErr != nil {
 		return nil, fmt.Errorf("update new key state: %w", updateErr)
 	}
+
+	metrics.DKIMRotations.Add(ctx, 1)
 
 	log.Info("dkim rotation started",
 		"domain", domain.Domain,

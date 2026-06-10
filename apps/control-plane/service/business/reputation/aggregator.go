@@ -7,8 +7,10 @@ import (
 
 	"github.com/pitabwire/frame/events"
 	"github.com/pitabwire/util"
+	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/stawilabs/fort/adapters/external/blocklist"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/metrics"
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 	internalevents "github.com/stawilabs/fort/internal/events"
@@ -123,6 +125,9 @@ func (a *Aggregator) ComputeAndStore(ctx context.Context, domain string) (*model
 	if createErr := a.reputationSnapshotRepo.Create(ctx, snapshot); createErr != nil {
 		return nil, fmt.Errorf("insert reputation snapshot: %w", createErr)
 	}
+
+	// Sending domains are explicitly registered, so the domain label is bounded.
+	metrics.ReputationScore.Record(ctx, score, attribute.String("domain", domain))
 
 	if emitErr := a.eventsMan.Emit(ctx, internalevents.ReputationUpdated, &internalevents.ReputationUpdatedPayload{
 		TenantID: snapshot.TenantID,

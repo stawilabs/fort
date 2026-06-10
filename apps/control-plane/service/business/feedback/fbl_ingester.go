@@ -7,6 +7,7 @@ import (
 
 	"github.com/pitabwire/util"
 
+	"github.com/stawilabs/fort/apps/control-plane/service/business/metrics"
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 	"github.com/stawilabs/fort/pkg/arf"
@@ -68,6 +69,8 @@ func (i *FBLIngester) ProcessARF(ctx context.Context, data []byte) error {
 	if createErr := i.complaintEventRepo.Create(ctx, complaint); createErr != nil {
 		return fmt.Errorf("insert complaint event: %w", createErr)
 	}
+
+	metrics.Complaints.Add(ctx, 1)
 
 	// Add original recipient to suppression list
 	if report.OriginalTo != "" {

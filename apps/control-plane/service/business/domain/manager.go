@@ -9,6 +9,7 @@ import (
 	"github.com/pitabwire/util"
 
 	"github.com/stawilabs/fort/adapters/dns"
+	"github.com/stawilabs/fort/apps/control-plane/service/business/metrics"
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 	internalevents "github.com/stawilabs/fort/internal/events"
@@ -274,6 +275,8 @@ func (m *Manager) VerifyDomain(ctx context.Context, domainID string) (*models.Se
 	}
 
 	if sd.State != oldState {
+		metrics.DomainsVerified.Add(ctx, 1)
+
 		if emitErr := m.eventsMan.Emit(
 			ctx,
 			internalevents.DomainStateChanged,

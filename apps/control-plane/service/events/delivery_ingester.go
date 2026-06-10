@@ -6,7 +6,9 @@ import (
 	"fmt"
 
 	"github.com/pitabwire/util"
+	"go.opentelemetry.io/otel/attribute"
 
+	"github.com/stawilabs/fort/apps/control-plane/service/business/metrics"
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 )
@@ -32,6 +34,12 @@ func (w *DeliveryIngester) Handle(ctx context.Context, _ map[string]string, mess
 	if err := w.deliveryEventRepo.CreateOrIgnore(ctx, &event); err != nil {
 		return fmt.Errorf("insert delivery event: %w", err)
 	}
+
+	eventType := event.Status
+	if eventType == "" {
+		eventType = "unknown"
+	}
+	metrics.DeliveryEvents.Add(ctx, 1, attribute.String("event_type", eventType))
 
 	log.Debug("delivery event ingested",
 		"queue_id", event.QueueID,

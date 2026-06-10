@@ -9,7 +9,9 @@ import (
 
 	"github.com/pitabwire/frame/events"
 	"github.com/pitabwire/util"
+	"go.opentelemetry.io/otel/attribute"
 
+	"github.com/stawilabs/fort/apps/control-plane/service/business/metrics"
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 	internalevents "github.com/stawilabs/fort/internal/events"
@@ -84,6 +86,8 @@ func (e *ActionExecutor) Execute(ctx context.Context, policy *models.Policy, act
 	}
 	if insertErr := e.policyDecisionRepo.Create(ctx, decision); insertErr != nil {
 		log.WithError(insertErr).Error("failed to record policy decision")
+	} else {
+		metrics.PolicyDecisions.Add(ctx, 1, attribute.String("decision", action.Type))
 	}
 
 	// Emit event
