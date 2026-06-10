@@ -29,4 +29,4 @@ type DKIMKey struct {
 
 func (DKIMKey) TableName() string { return "dkim_keys" }
 
-func (dk DKIMKey) IsActive() bool { return dk.State == "ACTIVE" }
+func (dk DKIMKey) IsActive() bool { return dk.State == StateActive }

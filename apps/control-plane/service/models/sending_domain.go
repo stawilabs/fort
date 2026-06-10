@@ -29,5 +29,9 @@ type SendingDomain struct {
 
 func (SendingDomain) TableName() string { return "sending_domains" }
 
-func (sd SendingDomain) IsActive() bool    { return sd.State == "ACTIVE" }
+// StateActive is the canonical ACTIVE lifecycle state shared by
+// domains, IPs, nodes and DKIM keys.
+const StateActive = "ACTIVE"
+
+func (sd SendingDomain) IsActive() bool    { return sd.State == StateActive }
 func (sd SendingDomain) IsSuspended() bool { return sd.State == "SUSPENDED" }

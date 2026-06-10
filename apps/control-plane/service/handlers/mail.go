@@ -130,6 +130,7 @@ func (s *MailServer) readMessageRequest(w http.ResponseWriter, r *http.Request) 
 	r.Body = http.MaxBytesReader(w, r.Body, s.maxMessageSize)
 	contentType := r.Header.Get("Content-Type")
 	if strings.HasPrefix(contentType, "multipart/form-data") {
+		//nolint:gosec // body is capped by http.MaxBytesReader(s.maxMessageSize) above; parsing cannot exceed it.
 		if err := r.ParseMultipartForm(s.maxMessageSize); err != nil {
 			return "", nil, nil, fmt.Errorf("parse multipart form: %w", err)
 		}

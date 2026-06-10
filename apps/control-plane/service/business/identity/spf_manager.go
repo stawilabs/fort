@@ -64,7 +64,7 @@ func (m *SPFManager) UpdateSPFRecord(ctx context.Context, domainID string, input
 	}
 
 	// Update DNS
-	existing, _ := m.dnsAdapter.GetRecord(ctx, zone, domain.Domain, "TXT")
+	existing, _ := m.dnsAdapter.GetRecord(ctx, zone, domain.Domain, dnsRecordTypeTXT)
 	if existing != nil {
 		existing.Value = record
 		if updateErr := m.dnsAdapter.UpdateRecord(ctx, zone, *existing); updateErr != nil {
@@ -73,7 +73,7 @@ func (m *SPFManager) UpdateSPFRecord(ctx context.Context, domainID string, input
 	} else {
 		if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 			Name:  domain.Domain,
-			Type:  "TXT",
+			Type:  dnsRecordTypeTXT,
 			Value: record,
 			TTL:   spfDNSRecordTTL,
 		}); createErr != nil {

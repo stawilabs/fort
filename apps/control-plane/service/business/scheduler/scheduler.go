@@ -11,6 +11,7 @@ import (
 	"github.com/stawilabs/fort/adapters/external/blocklist"
 	"github.com/stawilabs/fort/apps/control-plane/service/business/identity"
 	"github.com/stawilabs/fort/apps/control-plane/service/business/warmup"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
 	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 )
 
@@ -40,6 +41,9 @@ type Scheduler struct {
 }
 
 // NewScheduler creates a new scheduler.
+// fieldState is the repository filter key for lifecycle state.
+const fieldState = "state"
+
 func NewScheduler(
 	dkimManager *identity.DKIMManager,
 	warmupMgr *warmup.Manager,
@@ -105,7 +109,7 @@ func (s *Scheduler) runPeriodic(
 func (s *Scheduler) checkDKIMRotations(ctx context.Context) error {
 	log := util.Log(ctx)
 
-	domains, err := s.domainRepo.GetAllBy(ctx, map[string]any{"state": "ACTIVE"}, 0, 0)
+	domains, err := s.domainRepo.GetAllBy(ctx, map[string]any{fieldState: models.StateActive}, 0, 0)
 	if err != nil {
 		return fmt.Errorf("list active domains: %w", err)
 	}
@@ -137,7 +141,7 @@ func (s *Scheduler) checkDKIMRotations(ctx context.Context) error {
 func (s *Scheduler) checkBlocklists(ctx context.Context) error {
 	log := util.Log(ctx)
 
-	ips, err := s.ipRepo.GetAllBy(ctx, map[string]any{"state": "ACTIVE"}, 0, 0)
+	ips, err := s.ipRepo.GetAllBy(ctx, map[string]any{fieldState: models.StateActive}, 0, 0)
 	if err != nil {
 		return fmt.Errorf("list active IPs: %w", err)
 	}
@@ -199,7 +203,7 @@ func (s *Scheduler) createPartitions(ctx context.Context) error {
 func (s *Scheduler) detectStaleNodes(ctx context.Context) error {
 	log := util.Log(ctx)
 
-	nodes, err := s.nodeRepo.GetAllBy(ctx, map[string]any{"state": "ACTIVE"}, 0, 0)
+	nodes, err := s.nodeRepo.GetAllBy(ctx, map[string]any{fieldState: models.StateActive}, 0, 0)
 	if err != nil {
 		return fmt.Errorf("list active nodes: %w", err)
 	}
@@ -222,7 +226,7 @@ func (s *Scheduler) detectStaleNodes(ctx context.Context) error {
 func (s *Scheduler) advanceWarmupPlans(ctx context.Context) error {
 	log := util.Log(ctx)
 
-	plans, err := s.warmupRepo.GetAllBy(ctx, map[string]any{"state": "ACTIVE"}, 0, 0)
+	plans, err := s.warmupRepo.GetAllBy(ctx, map[string]any{fieldState: models.StateActive}, 0, 0)
 	if err != nil {
 		return fmt.Errorf("list active warmup plans: %w", err)
 	}
