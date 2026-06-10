@@ -30,7 +30,7 @@ func NewWarmupPlanRepository(ctx context.Context, dbPool pool.Pool, wm workerpoo
 }
 
 func (r *warmupPlanRepository) GetActiveByPool(ctx context.Context, poolID string) (*models.WarmupPlan, error) {
-	return r.GetLastestBy(ctx, map[string]any{"pool_id": poolID, "state": "WARMING"})
+	return r.GetLastestBy(ctx, map[string]any{"pool_id": poolID, fieldState: "WARMING"})
 }
 
 func (r *warmupPlanRepository) GetRoutableByDomain(ctx context.Context, domainID string) (*models.WarmupPlan, error) {

@@ -36,6 +36,10 @@ type DKIMManager struct {
 }
 
 // NewDKIMManager creates a new DKIM manager.
+// dnsRecordTypeTXT is the DNS record type used for DKIM/SPF/DMARC
+// verification records published by this package.
+const dnsRecordTypeTXT = "TXT"
+
 func NewDKIMManager(
 	dkimRepo repository.DKIMKeyRepository,
 	domainRepo repository.DomainRepository,
@@ -95,7 +99,7 @@ func (m *DKIMManager) RotateKey(ctx context.Context, domainID string) (*models.D
 
 	if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 		Name:  dkimDNSName,
-		Type:  "TXT",
+		Type:  dnsRecordTypeTXT,
 		Value: dkimDNSValue,
 		TTL:   dnsRecordTTLSeconds,
 	}); createErr != nil {

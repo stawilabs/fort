@@ -169,14 +169,12 @@ func (t *Tailer) flush(ctx context.Context, events []*deliverabilityv1.DeliveryE
 }
 
 func (t *Tailer) ensureOpenFile(current *os.File, currentOffset int64) (*os.File, int64, error) {
-	//nolint:gosec // The log path is operator-configured, cleaned in NewTailer, and not user-supplied request data.
 	pathInfo, err := os.Stat(t.logPath)
 	if err != nil {
 		return current, currentOffset, err
 	}
 
 	if current == nil {
-		//nolint:gosec // The log path is operator-configured, cleaned in NewTailer, and not user-supplied request data.
 		f, openErr := os.Open(t.logPath)
 		if openErr != nil {
 			return nil, 0, openErr
@@ -197,7 +195,6 @@ func (t *Tailer) ensureOpenFile(current *os.File, currentOffset int64) (*os.File
 
 	if !os.SameFile(currentInfo, pathInfo) || pathInfo.Size() < currentOffset {
 		closeLogFile(context.Background(), current, "rotate mail log")
-		//nolint:gosec // The log path is operator-configured, cleaned in NewTailer, and not user-supplied request data.
 		f, openErr := os.Open(t.logPath)
 		if openErr != nil {
 			return nil, 0, openErr

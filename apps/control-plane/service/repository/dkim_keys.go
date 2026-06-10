@@ -30,7 +30,7 @@ func NewDKIMKeyRepository(ctx context.Context, dbPool pool.Pool, wm workerpool.M
 }
 
 func (r *dkimKeyRepository) GetActiveByDomain(ctx context.Context, domainID string) (*models.DKIMKey, error) {
-	return r.GetLastestBy(ctx, map[string]any{"domain_id": domainID, "state": "ACTIVE"})
+	return r.GetLastestBy(ctx, map[string]any{"domain_id": domainID, fieldState: "ACTIVE"})
 }
 
 func (r *dkimKeyRepository) GetBySelector(ctx context.Context, selector string) (*models.DKIMKey, error) {

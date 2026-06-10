@@ -10,6 +10,9 @@ import (
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
 
+// fieldState is the state column name shared by state-filtered lookups.
+const fieldState = "state"
+
 // DomainRepository handles database operations for SendingDomain.
 type DomainRepository interface {
 	datastore.BaseRepository[*models.SendingDomain]
@@ -34,5 +37,5 @@ func (r *domainRepository) GetByDomain(ctx context.Context, domain string) (*mod
 }
 
 func (r *domainRepository) GetActiveByTenant(ctx context.Context, tenantID string) ([]*models.SendingDomain, error) {
-	return r.GetAllBy(ctx, map[string]any{"tenant_id": tenantID, "state": "ACTIVE"}, 0, 0)
+	return r.GetAllBy(ctx, map[string]any{"tenant_id": tenantID, fieldState: "ACTIVE"}, 0, 0)
 }

@@ -1,4 +1,3 @@
-//nolint:revive // "mail" is the domain term for this package; renaming it to avoid the stdlib name would reduce clarity.
 package mail
 
 import (

@@ -32,6 +32,9 @@ type AgentServer struct {
 }
 
 // NewAgentServer creates a new agent handler.
+// transportSMTP is the delivery transport label reported to agents.
+const transportSMTP = "smtp"
+
 func NewAgentServer(
 	nodeRepo repository.MTANodeRepository,
 	domainRepo repository.DomainRepository,
@@ -144,7 +147,7 @@ func (s *AgentServer) GetRouting(ctx context.Context,
 	if lookupErr != nil {
 		log.WithError(lookupErr).Debug("domain not found for routing", "domain", senderDomain)
 		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
-			Transport: "smtp",
+			Transport: transportSMTP,
 		}), nil
 	}
 
@@ -155,7 +158,7 @@ func (s *AgentServer) GetRouting(ctx context.Context,
 	}
 	if plan == nil || plan.PoolID == "" {
 		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
-			Transport: "smtp",
+			Transport: transportSMTP,
 		}), nil
 	}
 
@@ -166,7 +169,7 @@ func (s *AgentServer) GetRouting(ctx context.Context,
 	}
 	if len(ips) == 0 {
 		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
-			Transport: "smtp",
+			Transport: transportSMTP,
 			PoolId:    plan.PoolID,
 		}), nil
 	}
@@ -181,7 +184,7 @@ func (s *AgentServer) GetRouting(ctx context.Context,
 	}
 
 	return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
-		Transport: "smtp",
+		Transport: transportSMTP,
 		PoolId:    plan.PoolID,
 	}), nil
 }

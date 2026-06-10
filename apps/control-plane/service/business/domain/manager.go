@@ -42,6 +42,9 @@ type Manager struct {
 }
 
 // NewManager creates a new domain manager.
+// dnsRecordTypeTXT is the DNS record type for domain verification records.
+const dnsRecordTypeTXT = "TXT"
+
 func NewManager(
 	domainRepo repository.DomainRepository,
 	dkimRepo repository.DKIMKeyRepository,
@@ -131,7 +134,7 @@ func (m *Manager) CreateDomain(ctx context.Context, tenantID, domain string) (*m
 
 	if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 		Name:  domain,
-		Type:  "TXT",
+		Type:  dnsRecordTypeTXT,
 		Value: spfRecord,
 		TTL:   domainDNSRecordTTLSeconds,
 	}); createErr != nil {
@@ -148,7 +151,7 @@ func (m *Manager) CreateDomain(ctx context.Context, tenantID, domain string) (*m
 
 	if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 		Name:  dkimDNSName,
-		Type:  "TXT",
+		Type:  dnsRecordTypeTXT,
 		Value: dkimDNSValue,
 		TTL:   domainDNSRecordTTLSeconds,
 	}); createErr != nil {
@@ -164,7 +167,7 @@ func (m *Manager) CreateDomain(ctx context.Context, tenantID, domain string) (*m
 	dmarcRecord := fmt.Sprintf("v=DMARC1; p=none; pct=100; rua=mailto:dmarc@%s", domain)
 	if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 		Name:  fmt.Sprintf("_dmarc.%s", domain),
-		Type:  "TXT",
+		Type:  dnsRecordTypeTXT,
 		Value: dmarcRecord,
 		TTL:   domainDNSRecordTTLSeconds,
 	}); createErr != nil {

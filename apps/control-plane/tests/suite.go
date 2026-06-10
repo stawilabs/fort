@@ -12,6 +12,7 @@ import (
 	"github.com/pitabwire/frame/datastore"
 	"github.com/pitabwire/frame/frametests"
 	"github.com/pitabwire/frame/frametests/definition"
+	"github.com/pitabwire/frame/frametests/rlstest"
 	"github.com/stretchr/testify/require"
 
 	dnsadapter "github.com/stawilabs/fort/adapters/dns"
@@ -88,8 +89,17 @@ func (bs *BaseTestSuite) CreateService(
 	cfg.DatabasePrimaryURL = []string{testDS.String()}
 	cfg.DatabaseReplicaURL = []string{testDS.String()}
 
+	// Production enforces tenant isolation via Postgres RLS installed during
+	// migration, but the testcontainer superuser bypasses RLS (even FORCE).
+	// rlstest drops application queries onto an unprivileged role once
+	// Enable is called (after migration + grants below) so the isolation
+	// guarantees are actually exercised by these tests.
+	require.NoError(t, rlstest.CreateRole(ctx, testDS.String()))
+	rlsProv := rlstest.New()
+
 	ctx, svc := frame.NewServiceWithContext(ctx,
 		frame.WithConfig(&cfg),
+		frame.WithTenancyProvider(rlsProv),
 		frame.WithDatastore(),
 		frame.WithCacheManager(),
 		frametests.WithNoopDriver(),
@@ -116,6 +126,11 @@ func (bs *BaseTestSuite) CreateService(
 		migErr := repository.Migrate(ctx, svc.DatastoreManager(), filepath.Join(migrationsRoot, entry.Name()))
 		require.NoError(t, migErr)
 	}
+
+	// Grant the unprivileged role access to the migrated schema, then flip
+	// all subsequent queries onto it so Postgres enforces the RLS policies.
+	require.NoError(t, rlstest.GrantAll(ctx, testDS.String()))
+	rlsProv.Enable()
 
 	err = svc.Run(ctx, "")
 	require.NoError(t, err)

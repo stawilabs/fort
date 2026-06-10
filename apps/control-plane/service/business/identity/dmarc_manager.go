@@ -74,7 +74,7 @@ func (m *DMARCManager) UpdateDMARCPolicy(ctx context.Context, domainID, policy s
 
 	// Update DNS
 	dmarcName := fmt.Sprintf("_dmarc.%s", domain.Domain)
-	existing, _ := m.dnsAdapter.GetRecord(ctx, zone, dmarcName, "TXT")
+	existing, _ := m.dnsAdapter.GetRecord(ctx, zone, dmarcName, dnsRecordTypeTXT)
 	if existing != nil {
 		existing.Value = record
 		if updateErr := m.dnsAdapter.UpdateRecord(ctx, zone, *existing); updateErr != nil {
@@ -83,7 +83,7 @@ func (m *DMARCManager) UpdateDMARCPolicy(ctx context.Context, domainID, policy s
 	} else {
 		if createErr := m.dnsAdapter.CreateRecord(ctx, zone, dns.Record{
 			Name:  dmarcName,
-			Type:  "TXT",
+			Type:  dnsRecordTypeTXT,
 			Value: record,
 			TTL:   dmarcDNSRecordTTL,
 		}); createErr != nil {
