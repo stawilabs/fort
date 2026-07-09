@@ -1,6 +1,6 @@
 package models
 
-import "github.com/pitabwire/frame/data"
+import "github.com/pitabwire/frame/v2/data"
 
 // DNSProvider stores configuration for a DNS management provider.
 type DNSProvider struct {

@@ -1,6 +1,6 @@
 package models
 
-import "github.com/pitabwire/frame/data"
+import "github.com/pitabwire/frame/v2/data"
 
 // Suppression tracks email addresses that should not receive mail.
 type Suppression struct {
