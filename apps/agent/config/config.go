@@ -3,7 +3,7 @@ package config
 import (
 	"time"
 
-	"github.com/pitabwire/frame/config"
+	"github.com/pitabwire/frame/v2/config"
 )
 
 const defaultListenerIdleTimeout = 30 * time.Second

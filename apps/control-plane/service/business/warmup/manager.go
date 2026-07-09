@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/pitabwire/frame/cache"
-	"github.com/pitabwire/frame/events"
+	"github.com/pitabwire/frame/v2/cache"
+	"github.com/pitabwire/frame/v2/events"
 	"github.com/pitabwire/util"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/models"

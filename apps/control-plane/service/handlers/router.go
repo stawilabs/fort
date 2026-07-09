@@ -12,7 +12,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/pitabwire/frame/datastore/pool"
+	"github.com/pitabwire/frame/v2/datastore/pool"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/business/feedback"
 	"github.com/stawilabs/fort/gen/go/deliverability/v1/deliverabilityv1connect"

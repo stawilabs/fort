@@ -1,6 +1,6 @@
 package models
 
-import "github.com/pitabwire/frame/data"
+import "github.com/pitabwire/frame/v2/data"
 
 // Tenant represents an organization using the email deliverability platform.
 type Tenant struct {

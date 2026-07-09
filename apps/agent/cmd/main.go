@@ -11,8 +11,8 @@ import (
 
 	"github.com/antinvestor/apis/go/common"
 	commonconnection "github.com/antinvestor/apis/go/common/connection"
-	"github.com/pitabwire/frame"
-	fconfig "github.com/pitabwire/frame/config"
+	"github.com/pitabwire/frame/v2"
+	fconfig "github.com/pitabwire/frame/v2/config"
 	"github.com/pitabwire/util"
 	"golang.org/x/sync/errgroup"
 

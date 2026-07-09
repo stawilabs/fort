@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
-	"github.com/pitabwire/frame/security"
+	"github.com/pitabwire/frame/v2/security"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/business/mail"
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
