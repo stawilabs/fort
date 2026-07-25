@@ -10,7 +10,7 @@ require (
 	github.com/antinvestor/apis/go/common v1.58.0
 	github.com/antinvestor/apis/go/files v1.58.0
 	github.com/cloudflare/cloudflare-go v0.116.0
-	github.com/pitabwire/frame/v2 v2.0.12
+	github.com/pitabwire/frame/v2 v2.0.14
 	github.com/pitabwire/util v0.9.1
 	github.com/stretchr/testify v1.11.1
 	go.opentelemetry.io/otel v1.44.0
