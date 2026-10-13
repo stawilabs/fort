@@ -1,10 +1,10 @@
 version: v2
 plugins:
-  - remote: buf.build/protocolbuffers/go
+  - remote: buf.build/protocolbuffers/go:v1.36.12
     out: gen
     opt:
       - module=github.com/stawilabs/fort/gen
-  - remote: buf.build/connectrpc/go
+  - remote: buf.build/connectrpc/go:v1.21.0
     out: gen
     opt:
       - module=github.com/stawilabs/fort/gen
@@ -16,7 +16,7 @@ plugins:
     include_wkt: true
 
   # Dart ConnectRPC generation
-  - remote: buf.build/connectrpc/dart
+  - remote: buf.build/connectrpc/dart:v1.0.0
     out: sdk/dart/deliverability/lib/src
     include_imports: true
     include_wkt: true
