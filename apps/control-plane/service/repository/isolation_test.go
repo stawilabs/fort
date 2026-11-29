@@ -169,3 +169,35 @@ func (s *IsolationTestSuite) TestSystemScopeSeesEveryTenant() {
 			"the system principal sees every tenant's domains")
 	})
 }
+
+// TestTelemetryPoliciesUseInlineForm: migration 0004 replaces the per-row
+// app_tenancy_matches() policies of 0003 with frame's inline form, whose
+// settings are read once per query, on every SQL-managed telemetry table.
+func (s *IsolationTestSuite) TestTelemetryPoliciesUseInlineForm() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		_, ctx, res := s.CreateService(t, dep)
+
+		type policyRow struct {
+			Tablename string
+			Qual      string
+			Check     string `gorm:"column:with_check"`
+			Forced    bool
+		}
+		var rows []policyRow
+		err := res.DBPool.DB(repository.SystemScope(ctx, "inspect policies"), true).Raw(`
+			SELECT p.tablename, p.qual, p.with_check, c.relforcerowsecurity AS forced
+			  FROM pg_policies p JOIN pg_class c ON c.relname = p.tablename
+			 WHERE p.policyname = 'app_tenancy_isolation'
+			   AND p.tablename IN ('delivery_events', 'complaint_events', 'dmarc_records',
+			                       'reputation_snapshots', 'policy_decisions')`).Scan(&rows).Error
+		require.NoError(t, err)
+		require.Len(t, rows, 5, "every telemetry table has the tenancy policy")
+		for _, r := range rows {
+			require.True(t, r.Forced, "%s: FORCE ROW LEVEL SECURITY", r.Tablename)
+			for _, expr := range []string{r.Qual, r.Check} {
+				require.Contains(t, expr, "app_tenancy_bound()", "%s: inline policy form", r.Tablename)
+				require.NotContains(t, expr, "app_tenancy_matches", "%s: per-row function form replaced", r.Tablename)
+			}
+		}
+	})
+}

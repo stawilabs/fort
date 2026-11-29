@@ -31,7 +31,7 @@ Important defaults from `.env.example`:
 | `PORT` | `:7000` | HTTP listen port |
 | `DATABASE_PRIMARY_URL` | `postgres://dev:dev@localhost:5432/stawi_email_dev?sslmode=disable` | Postgres |
 | `DO_MIGRATION` | `true` | Run migrations on startup |
-| `DATABASE_MIGRATION_PATH` | `apps/control-plane/migrations` | SQL migration directory |
+| `MIGRATION_PATH` | `apps/control-plane/migrations` | SQL migrations root (numbered subdirectories are applied in order) |
 | `EVENTS_QUEUE_URL` | `nats://localhost:4222` | NATS connection |
 | `CACHE_URL` | `redis://localhost:6379` | Valkey/Redis |
 | `QUEUE_*_URI` | `mem://...` | In-process queue defaults; switch to NATS URIs for prod |

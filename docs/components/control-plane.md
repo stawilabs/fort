@@ -100,7 +100,7 @@ type <entity>Repository struct {
 
 Notable specializations are listed in [DATA_MODEL.md](../DATA_MODEL.md).
 
-`migrate.go` pins which models GORM `AutoMigrate` runs, then chains to SQL migrations under `DATABASE_MIGRATION_PATH`.
+`migrate.go` pins which models GORM `AutoMigrate` runs, then chains to SQL migrations under `MIGRATION_PATH` (a single directory, or the migrations root whose numbered subdirectories are applied in order).
 
 ## `service/events/`
 
