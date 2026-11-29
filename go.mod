@@ -9,7 +9,7 @@ require (
 	connectrpc.com/connect/v2 v2.0.2
 	github.com/antinvestor/common/v3 v3.0.1
 	github.com/cloudflare/cloudflare-go v0.117.0
-	github.com/pitabwire/frame/v3 v3.0.2
+	github.com/pitabwire/frame/v3 v3.0.3
 	github.com/pitabwire/util v0.9.1
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/otel v1.47.0
