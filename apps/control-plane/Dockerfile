@@ -52,5 +52,8 @@ WORKDIR /
 
 COPY --from=builder /app/binary /control-plane
 COPY --from=builder /app/apps/control-plane/migrations /migrations
+# Migrate from the migrations root: repository.Migrate applies every numbered
+# subdirectory in order. Frame's default (./migrations/0001) would apply 0001 only.
+ENV MIGRATION_PATH=/migrations
 
 ENTRYPOINT ["/control-plane"]

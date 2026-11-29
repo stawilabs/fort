@@ -4,11 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pitabwire/frame/v2/frametests/definition"
+	"github.com/pitabwire/frame/v3/frametests/definition"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
 	apptests "github.com/stawilabs/fort/apps/control-plane/tests"
 )
 
@@ -67,9 +68,9 @@ func (s *IsolationTestSuite) TestSendingDomainCrossTenantIsolation() {
 	})
 }
 
-// TestDeliveryEventCrossTenantIsolation covers a SQL-managed partitioned
-// table: migration 0003 installs the RLS policy that GORM AutoMigrate never
-// touches. Without it any tenant could read every tenant's telemetry.
+// TestDeliveryEventCrossTenantIsolation covers a partitioned telemetry table:
+// 0001 creates it partitioned, and AutoMigrating its model lets frame install
+// the tenancy policy. Without it any tenant could read every tenant's telemetry.
 func (s *IsolationTestSuite) TestDeliveryEventCrossTenantIsolation() {
 	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
 		_, ctx, res := s.CreateService(t, dep)
@@ -135,5 +136,68 @@ func (s *IsolationTestSuite) TestSuppressionCrossTenantIsolation() {
 		suppressedB, err := res.SuppressionRepo.IsSuppressed(ctxB, "complainer@example.com")
 		require.NoError(t, err)
 		require.False(t, suppressedB, "tenant B must not inherit tenant A's suppressions")
+	})
+}
+
+// TestSystemScopeSeesEveryTenant covers the scheduler's elevation: under
+// frame v3 a row is visible only to a bound tenant or a match-all context,
+// so cross-tenant background work runs as the allow-listed system principal.
+func (s *IsolationTestSuite) TestSystemScopeSeesEveryTenant() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		_, ctx, res := s.CreateService(t, dep)
+
+		ctxA := s.WithAuthClaims(ctx, "tenant-a", "partition-a", "user-a")
+		ctxB := s.WithAuthClaims(ctx, "tenant-b", "partition-b", "user-b")
+
+		domainA := &models.SendingDomain{Domain: "system-a.example.com", State: "ACTIVE"}
+		require.NoError(t, res.DomainRepo.Create(ctxA, domainA))
+		domainB := &models.SendingDomain{Domain: "system-b.example.com", State: "ACTIVE"}
+		require.NoError(t, res.DomainRepo.Create(ctxB, domainB))
+
+		mine, err := res.DomainRepo.GetAllBy(ctxA, map[string]any{"state": "ACTIVE"}, 0, 0)
+		require.NoError(t, err)
+		require.Len(t, mine, 1, "a tenant sees only its own domains")
+
+		sysCtx := repository.SystemScope(ctx, "isolation test")
+		all, err := res.DomainRepo.GetAllBy(sysCtx, map[string]any{"state": "ACTIVE"}, 0, 0)
+		require.NoError(t, err)
+		names := make([]string, 0, len(all))
+		for _, d := range all {
+			names = append(names, d.Domain)
+		}
+		require.ElementsMatch(t, []string{"system-a.example.com", "system-b.example.com"}, names,
+			"the system principal sees every tenant's domains")
+	})
+}
+
+// TestTelemetryPoliciesUseInlineForm: every partitioned telemetry table gets
+// frame's own tenancy policy (installed when its model is AutoMigrated), in
+// frame's inline form whose settings are read once per query, with FORCE RLS.
+func (s *IsolationTestSuite) TestTelemetryPoliciesUseInlineForm() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		_, ctx, res := s.CreateService(t, dep)
+
+		type policyRow struct {
+			Tablename string
+			Qual      string
+			Check     string `gorm:"column:with_check"`
+			Forced    bool
+		}
+		var rows []policyRow
+		err := res.DBPool.DB(repository.SystemScope(ctx, "inspect policies"), true).Raw(`
+			SELECT p.tablename, p.qual, p.with_check, c.relforcerowsecurity AS forced
+			  FROM pg_policies p JOIN pg_class c ON c.relname = p.tablename
+			 WHERE p.policyname = 'app_tenancy_isolation'
+			   AND p.tablename IN ('delivery_events', 'complaint_events', 'dmarc_records',
+			                       'reputation_snapshots', 'policy_decisions')`).Scan(&rows).Error
+		require.NoError(t, err)
+		require.Len(t, rows, 5, "every telemetry table has the tenancy policy")
+		for _, r := range rows {
+			require.True(t, r.Forced, "%s: FORCE ROW LEVEL SECURITY", r.Tablename)
+			for _, expr := range []string{r.Qual, r.Check} {
+				require.Contains(t, expr, "app_tenancy_bound()", "%s: inline policy form", r.Tablename)
+				require.NotContains(t, expr, "app_tenancy_matches", "%s: per-row function form replaced", r.Tablename)
+			}
+		}
 	})
 }

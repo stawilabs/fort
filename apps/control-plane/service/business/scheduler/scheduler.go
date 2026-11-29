@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/pitabwire/frame/v2/datastore/pool"
+	"github.com/pitabwire/frame/v3/datastore/pool"
 	"github.com/pitabwire/util"
 
 	"github.com/stawilabs/fort/adapters/external/blocklist"
@@ -89,6 +89,9 @@ func (s *Scheduler) runPeriodic(
 	fn func(context.Context) error,
 ) {
 	log := util.Log(ctx)
+	// Scheduled tasks span every tenant, so they run as the control plane's
+	// allow-listed system principal rather than relying on FailOpen.
+	taskCtx := repository.SystemScope(ctx, "scheduler: "+name)
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
@@ -98,7 +101,7 @@ func (s *Scheduler) runPeriodic(
 			log.Info("scheduler task stopped", "task", name)
 			return
 		case <-ticker.C:
-			if err := fn(ctx); err != nil {
+			if err := fn(taskCtx); err != nil {
 				log.WithError(err).Error("scheduled task failed", "task", name)
 			}
 		}

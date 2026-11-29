@@ -1,10 +1,10 @@
 package models
 
-import "github.com/pitabwire/frame/v2/data"
+import "github.com/pitabwire/frame/v3/data"
 
 type MessageAttachment struct {
 	data.BaseModel
-	MessageID   string `gorm:"type:varchar(50);not null;index"`
+	MessageID   string `gorm:"type:varchar(50);not null;index;index:idx_message_attachments_message,where:deleted_at IS NULL"`
 	FileName    string `gorm:"type:varchar(255);not null;default:''"`
 	ContentType string `gorm:"type:varchar(255);not null;default:'application/octet-stream'"`
 	ContentID   string `gorm:"type:varchar(255);not null;default:''"`

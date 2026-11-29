@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 
-	filesv1connect "buf.build/gen/go/antinvestor/files/connectrpc/go/files/v1/filesv1connect"
+	filesv1connect "buf.build/gen/go/antinvestor/files/connectrpc/go/v2/files/v1/filesv1connect"
 	filesv1 "buf.build/gen/go/antinvestor/files/protocolbuffers/go/files/v1"
-	"connectrpc.com/connect"
-	"github.com/antinvestor/apis/go/common"
-	filesapi "github.com/antinvestor/apis/go/files"
+	"connectrpc.com/connect/v2"
+	"github.com/antinvestor/common/v3"
+	"github.com/antinvestor/common/v3/connection"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -35,7 +35,7 @@ type Client struct {
 }
 
 func NewClient(ctx context.Context, cfg any, target common.ServiceTarget) (*Client, error) {
-	c, err := filesapi.NewClient(ctx, cfg, target)
+	c, err := connection.NewServiceClient(ctx, cfg, target, filesv1connect.NewFilesServiceClient)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +54,10 @@ func (c *Client) Upload(ctx context.Context, req UploadRequest) (*StoredFile, er
 		return nil, fmt.Errorf("build file properties: %w", err)
 	}
 
-	stream := c.client.UploadContent(ctx)
+	stream, err := c.client.UploadContent(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open upload stream: %w", err)
+	}
 	if sendErr := stream.Send(&filesv1.UploadContentRequest{
 		Data: &filesv1.UploadContentRequest_Metadata{
 			Metadata: &filesv1.UploadMetadata{
@@ -91,28 +94,28 @@ func (c *Client) Upload(ctx context.Context, req UploadRequest) (*StoredFile, er
 		return nil, fmt.Errorf("complete upload: %w", err)
 	}
 
-	if resp.Msg == nil {
-		return nil, connect.NewError(connect.CodeUnknown, errors.New("files service returned empty response"))
+	if resp == nil {
+		return nil, connect.NewError(connect.CodeUnknown, "files service returned empty response")
 	}
 
 	if req.OrganizationID != "" {
-		_, err = c.client.GrantAccess(ctx, connect.NewRequest(&filesv1.GrantAccessRequest{
-			MediaId: resp.Msg.GetMediaId(),
+		_, err = c.client.GrantAccess(ctx, &filesv1.GrantAccessRequest{
+			MediaId: resp.GetMediaId(),
 			Grant: &filesv1.AccessGrant{
 				PrincipalId:   req.OrganizationID,
 				PrincipalType: filesv1.PrincipalType_PRINCIPAL_TYPE_ORGANIZATION,
 				Role:          filesv1.AccessRole_ACCESS_ROLE_READER,
 			},
 			IdempotencyKey: req.IdempotencyKey + ":grant",
-		}))
+		})
 		if err != nil {
 			return nil, fmt.Errorf("grant files access: %w", err)
 		}
 	}
 
 	return &StoredFile{
-		MediaID:    resp.Msg.GetMediaId(),
-		ServerName: resp.Msg.GetServerName(),
-		ContentURI: resp.Msg.GetContentUri(),
+		MediaID:    resp.GetMediaId(),
+		ServerName: resp.GetServerName(),
+		ContentURI: resp.GetContentUri(),
 	}, nil
 }

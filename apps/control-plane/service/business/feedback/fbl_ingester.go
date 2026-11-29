@@ -50,11 +50,9 @@ func (i *FBLIngester) ProcessARF(ctx context.Context, data []byte) error {
 	// Extract sender domain from OriginalFrom
 	senderDomain := extractDomain(report.OriginalFrom)
 
-	// Resolve tenancy from sending domain and enrich context so frame's
-	// BeforeCreate hook populates tenant_id, partition_id, access_id automatically.
-	if sd, lookupErr := i.domainRepo.GetByDomain(ctx, senderDomain); lookupErr == nil && sd.GetID() != "" {
-		ctx = util.SetTenancy(ctx, sd)
-	}
+	// The complaint and the suppression belong to the sending domain's tenant
+	// and partition; the webhook carries no tenancy of its own.
+	ctx, owner := repository.DomainScope(ctx, i.domainRepo, senderDomain)
 
 	// Store complaint event
 	complaint := &models.ComplaintEvent{
@@ -64,6 +62,9 @@ func (i *FBLIngester) ProcessARF(ctx context.Context, data []byte) error {
 		FeedbackType: report.FeedbackType,
 		SourceIP:     report.SourceIP,
 		Timestamp:    time.Now(),
+	}
+	if owner != nil {
+		repository.StampOwner(&complaint.BaseModel, &owner.BaseModel)
 	}
 
 	if createErr := i.complaintEventRepo.Create(ctx, complaint); createErr != nil {
@@ -79,6 +80,9 @@ func (i *FBLIngester) ProcessARF(ctx context.Context, data []byte) error {
 			Reason:   "complaint",
 			Source:   fmt.Sprintf("fbl:%s", ispName),
 			SourceID: report.FeedbackType,
+		}
+		if owner != nil {
+			repository.StampOwner(&suppression.BaseModel, &owner.BaseModel)
 		}
 
 		if suppressErr := i.suppressionRepo.AddSuppression(ctx, suppression); suppressErr != nil {

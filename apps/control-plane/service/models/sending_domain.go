@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"github.com/pitabwire/frame/v2/data"
+	"github.com/pitabwire/frame/v3/data"
 )
 
 // SendingDomain represents a domain configured for sending email.
@@ -15,7 +15,7 @@ import (
 //	                 +-> VERIFICATION_FAILED        +-> ACTIVE (on resolve)
 type SendingDomain struct {
 	data.BaseModel
-	Domain          string `gorm:"type:varchar(255);not null;uniqueIndex:idx_tenant_domain"`
+	Domain          string `gorm:"type:varchar(255);not null;uniqueIndex:idx_tenant_domain;uniqueIndex:idx_sending_domains_domain,where:deleted_at IS NULL"`
 	State           string `gorm:"type:varchar(30);not null;default:'CREATED'"`
 	SPFRecord       string `gorm:"type:text"`
 	SPFLookupCount  int

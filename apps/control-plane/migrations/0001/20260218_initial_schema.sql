@@ -1,41 +1,37 @@
--- Stawi Email Control Plane: Custom DDL
--- Core entity tables are managed by GORM AutoMigrate (via repository.Migrate).
--- This file handles only what GORM cannot: partitioned tables, custom indexes, etc.
+-- Stawi Email Control Plane: DDL that GORM cannot express
+-- Every table is described by a model and AutoMigrated by repository.Migrate,
+-- which also lets frame install its tenancy RLS policy on each. This file
+-- holds only what GORM cannot do: creating the telemetry tables partitioned
+-- by range (AutoMigrate then adds any further model columns and installs the
+-- policy), indexes on those partitioned tables, and indexes over BaseModel
+-- columns.
 
 -- ============================================================
--- Custom indexes on core entity tables (partial indexes, unique constraints)
+-- Indexes on core entity tables that GORM tags cannot express: they span
+-- data.BaseModel's tenant_id, whose tags this module cannot change. Every
+-- other core index is declared on its model.
 -- ============================================================
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_sending_domains_domain ON sending_domains(domain) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_sending_domains_tenant ON sending_domains(tenant_id, state) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_dkim_keys_domain ON dkim_keys(domain_id, state) WHERE deleted_at IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_dkim_keys_selector ON dkim_keys(selector) WHERE deleted_at IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_ip_pools_name ON ip_pools(name) WHERE deleted_at IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_ip_addresses_ip ON ip_addresses(ip) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_ip_addresses_pool ON ip_addresses(pool_id) WHERE deleted_at IS NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS idx_mta_nodes_hostname ON mta_nodes(hostname) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_policies_tenant ON policies(tenant_id, enabled, priority) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_warmup_plans_pool ON warmup_plans(pool_id, state) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_suppressions_email ON suppressions(email) WHERE deleted_at IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_mail_messages_content_hash ON mail_messages(tenant_id, direction, content_hash) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_mail_messages_status ON mail_messages(tenant_id, direction, status) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_message_attachments_message ON message_attachments(message_id) WHERE deleted_at IS NULL;
 
 -- ============================================================
 -- Telemetry tables (time-partitioned, BaseModel columns for code consistency)
--- These CANNOT be managed by GORM AutoMigrate due to PARTITION BY RANGE.
+-- GORM cannot create a table PARTITION BY RANGE, so they are created here;
+-- repository.Migrate AutoMigrates their models afterwards.
 -- No primary key: append-only telemetry; PG requires partition key in PK
 -- which conflicts with BaseModel's id-only PK.
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS delivery_events (
     id               VARCHAR(50)  NOT NULL DEFAULT '',
-    created_at       TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    modified_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    version          INT          NOT NULL DEFAULT 0,
-    tenant_id        VARCHAR(50)  NOT NULL DEFAULT '',
-    partition_id     VARCHAR(50)  NOT NULL DEFAULT '',
-    access_id        VARCHAR(50)  NOT NULL DEFAULT '',
+    created_at       TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_at      TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version          BIGINT          DEFAULT 0,
+    tenant_id        VARCHAR(50),
+    partition_id     VARCHAR(50),
+    access_id        VARCHAR(50),
     deleted_at       TIMESTAMPTZ,
     mta_node_id      VARCHAR(50)  NOT NULL,
     queue_id         VARCHAR(100) NOT NULL,
@@ -62,12 +58,12 @@ CREATE TABLE IF NOT EXISTS delivery_events_default PARTITION OF delivery_events 
 
 CREATE TABLE IF NOT EXISTS complaint_events (
     id            VARCHAR(50)  NOT NULL DEFAULT '',
-    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    modified_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    version       INT          NOT NULL DEFAULT 0,
-    tenant_id     VARCHAR(50)  NOT NULL DEFAULT '',
-    partition_id  VARCHAR(50)  NOT NULL DEFAULT '',
-    access_id     VARCHAR(50)  NOT NULL DEFAULT '',
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_at   TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version       BIGINT          DEFAULT 0,
+    tenant_id     VARCHAR(50),
+    partition_id  VARCHAR(50),
+    access_id     VARCHAR(50),
     deleted_at    TIMESTAMPTZ,
     sender_domain VARCHAR(255) NOT NULL,
     recipient_ip  VARCHAR(45)  NOT NULL DEFAULT '',
@@ -87,12 +83,12 @@ CREATE TABLE IF NOT EXISTS complaint_events_default PARTITION OF complaint_event
 
 CREATE TABLE IF NOT EXISTS dmarc_records (
     id            VARCHAR(50)  NOT NULL DEFAULT '',
-    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    modified_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    version       INT          NOT NULL DEFAULT 0,
-    tenant_id     VARCHAR(50)  NOT NULL DEFAULT '',
-    partition_id  VARCHAR(50)  NOT NULL DEFAULT '',
-    access_id     VARCHAR(50)  NOT NULL DEFAULT '',
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_at   TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version       BIGINT          DEFAULT 0,
+    tenant_id     VARCHAR(50),
+    partition_id  VARCHAR(50),
+    access_id     VARCHAR(50),
     deleted_at    TIMESTAMPTZ,
     report_id     VARCHAR(255) NOT NULL,
     org_name      VARCHAR(255) NOT NULL DEFAULT '',
@@ -122,12 +118,12 @@ CREATE TABLE IF NOT EXISTS dmarc_records_default PARTITION OF dmarc_records DEFA
 
 CREATE TABLE IF NOT EXISTS reputation_snapshots (
     id             VARCHAR(50)  NOT NULL DEFAULT '',
-    created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    modified_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    version        INT          NOT NULL DEFAULT 0,
-    tenant_id      VARCHAR(50)  NOT NULL DEFAULT '',
-    partition_id   VARCHAR(50)  NOT NULL DEFAULT '',
-    access_id      VARCHAR(50)  NOT NULL DEFAULT '',
+    created_at     TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version        BIGINT          DEFAULT 0,
+    tenant_id      VARCHAR(50),
+    partition_id   VARCHAR(50),
+    access_id      VARCHAR(50),
     deleted_at     TIMESTAMPTZ,
     domain         VARCHAR(255) NOT NULL,
     ip             VARCHAR(45)  NOT NULL DEFAULT '',
@@ -152,12 +148,12 @@ CREATE TABLE IF NOT EXISTS reputation_snapshots_default PARTITION OF reputation_
 
 CREATE TABLE IF NOT EXISTS policy_decisions (
     id          VARCHAR(50)  NOT NULL DEFAULT '',
-    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    modified_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    version     INT          NOT NULL DEFAULT 0,
-    tenant_id   VARCHAR(50)  NOT NULL DEFAULT '',
-    partition_id VARCHAR(50) NOT NULL DEFAULT '',
-    access_id   VARCHAR(50)  NOT NULL DEFAULT '',
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    modified_at TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    version     BIGINT          DEFAULT 0,
+    tenant_id   VARCHAR(50),
+    partition_id VARCHAR(50),
+    access_id   VARCHAR(50),
     deleted_at  TIMESTAMPTZ,
     policy_id   VARCHAR(50)  NOT NULL,
     policy_name VARCHAR(255) NOT NULL DEFAULT '',

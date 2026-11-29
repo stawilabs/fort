@@ -80,15 +80,9 @@ func (i *DMARCIngester) ProcessReport(ctx context.Context, data []byte) (int, er
 					ReportEnd:    reportEnd,
 					ReceivedAt:   time.Now(),
 				}
-				if sd, lookupErr := i.domainRepo.GetByDomain(
-					ctx,
-					dmarcRecord.Domain,
-				); lookupErr == nil &&
-					sd.GetID() != "" {
-					dmarcRecord.TenantID = sd.TenantID
-				}
+				writeCtx := repository.OwnedByDomain(ctx, i.domainRepo, dmarcRecord.Domain, &dmarcRecord.BaseModel)
 
-				if insertErr := i.dmarcRecordRepo.CreateOrIgnore(ctx, dmarcRecord); insertErr != nil {
+				if insertErr := i.dmarcRecordRepo.CreateOrIgnore(writeCtx, dmarcRecord); insertErr != nil {
 					log.WithError(insertErr).Error("failed to insert DMARC record",
 						"report_id", reportID, "source_ip", record.Row.SourceIP)
 					continue

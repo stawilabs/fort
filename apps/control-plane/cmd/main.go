@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 
-	"connectrpc.com/connect"
-	"github.com/antinvestor/apis/go/common"
-	"github.com/pitabwire/frame/v2"
-	fconfig "github.com/pitabwire/frame/v2/config"
-	"github.com/pitabwire/frame/v2/datastore"
-	connectInterceptors "github.com/pitabwire/frame/v2/security/interceptors/connect"
+	"connectrpc.com/connect/v2"
+	"github.com/antinvestor/common/v3"
+	"github.com/pitabwire/frame/v3"
+	fconfig "github.com/pitabwire/frame/v3/config"
+	"github.com/pitabwire/frame/v3/datastore"
+	connectInterceptors "github.com/pitabwire/frame/v3/security/interceptors/connect"
 	"github.com/pitabwire/util"
 
 	fileserviceadapter "github.com/stawilabs/fort/adapters/external/fileservice"
@@ -50,6 +50,7 @@ func main() {
 
 	ctx, svc := frame.NewServiceWithContext(ctx,
 		frame.WithConfig(&cfg),
+		frame.WithSystemPrincipalAllowGlobal(repository.SystemPrincipalService),
 		frame.WithDatastore(),
 		frame.WithCacheManager(),
 	)
@@ -145,7 +146,12 @@ func main() {
 		domainRepo, dkimRepo, poolRepo, ipRepo,
 		nodeRepo, policyRepo, warmupRepo, suppressionRepo, reputationSnapshotRepo,
 	)
-	agentServer := handlers.NewAgentServer(nodeRepo, domainRepo, suppressionRepo, deliveryEventRepo, ipRepo, warmupRepo)
+	agentServer := handlers.NewAgentServer(nodeRepo, domainRepo, suppressionRepo, deliveryEventRepo, ipRepo, warmupRepo,
+		handlers.AgentIdentity{
+			ServiceNames: cfg.AgentServiceNames,
+			ProfileIDs:   cfg.AgentProfileIDs,
+			Insecure:     cfg.AllowInsecure,
+		})
 	mailServer := handlers.NewMailServer(mailManager, cfg.MailIngressToken, cfg.MaxMessageBytes)
 
 	// Setup Connect RPC with interceptors
@@ -178,7 +184,7 @@ func main() {
 		frame.WithRegisterSubscriber(
 			cfg.QueueDeliveryEventsName,
 			cfg.QueueDeliveryEventsURI,
-			events.NewDeliveryIngester(deliveryEventRepo),
+			events.NewDeliveryIngester(deliveryEventRepo, domainRepo),
 		),
 		frame.WithRegisterSubscriber(
 			cfg.QueueDMARCSignalsName,
@@ -275,7 +281,11 @@ func (w filesStoreWrapper) Upload(ctx context.Context, req mailbiz.FileUpload) (
 	}, nil
 }
 
-func setupInterceptors(ctx context.Context, svc *frame.Service, allowInsecure bool) ([]connect.Interceptor, error) {
+func setupInterceptors(
+	ctx context.Context,
+	svc *frame.Service,
+	allowInsecure bool,
+) ([]connect.ServerInterceptor, error) {
 	sm := svc.SecurityManager()
 	if sm == nil {
 		if allowInsecure {

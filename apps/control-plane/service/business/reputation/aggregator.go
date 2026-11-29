@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/pitabwire/frame/v2/events"
+	"github.com/pitabwire/frame/v3/events"
 	"github.com/pitabwire/util"
 	"go.opentelemetry.io/otel/attribute"
 
@@ -51,6 +51,8 @@ func NewAggregator(
 
 // ComputeAndStore computes a reputation snapshot for a domain and stores it.
 func (a *Aggregator) ComputeAndStore(ctx context.Context, domain string) (*models.ReputationSnapshot, error) {
+	// Read the domain's telemetry and store the snapshot as its owner.
+	ctx, owner := repository.DomainScope(ctx, a.domainRepo, domain)
 	log := util.Log(ctx)
 	since := time.Now().Add(-a.lookback)
 
@@ -111,8 +113,8 @@ func (a *Aggregator) ComputeAndStore(ctx context.Context, domain string) (*model
 		BlocklistHits: blocklistHits,
 		ComputedAt:    time.Now(),
 	}
-	if sd, lookupErr := a.domainRepo.GetByDomain(ctx, domain); lookupErr == nil && sd.GetID() != "" {
-		snapshot.TenantID = sd.TenantID
+	if owner != nil {
+		repository.StampOwner(&snapshot.BaseModel, &owner.BaseModel)
 	}
 
 	// Fetch previous snapshot BEFORE inserting new one to get accurate oldScore
@@ -151,7 +153,8 @@ func (a *Aggregator) ComputeAndStore(ctx context.Context, domain string) (*model
 // Called by the delivery ingester queue worker.
 func (a *Aggregator) ProcessDeliveryBatch(ctx context.Context, evts []*models.DeliveryEvent) error {
 	for _, evt := range evts {
-		if err := a.deliveryEventRepo.CreateOrIgnore(ctx, evt); err != nil {
+		writeCtx := repository.OwnedByDomain(ctx, a.domainRepo, evt.SenderDomain, &evt.BaseModel)
+		if err := a.deliveryEventRepo.CreateOrIgnore(writeCtx, evt); err != nil {
 			return fmt.Errorf("insert delivery event: %w", err)
 		}
 	}
@@ -160,7 +163,8 @@ func (a *Aggregator) ProcessDeliveryBatch(ctx context.Context, evts []*models.De
 
 // ProcessComplaint processes a single complaint event.
 func (a *Aggregator) ProcessComplaint(ctx context.Context, complaint *models.ComplaintEvent) error {
-	return a.complaintEventRepo.Create(ctx, complaint)
+	writeCtx := repository.OwnedByDomain(ctx, a.domainRepo, complaint.SenderDomain, &complaint.BaseModel)
+	return a.complaintEventRepo.Create(writeCtx, complaint)
 }
 
 // checkBlocklists looks up IPs recently used by this domain and checks them against DNSBLs.

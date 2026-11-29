@@ -3,12 +3,15 @@ package repository
 import (
 	"context"
 
-	"github.com/pitabwire/frame/v2/datastore"
-	"github.com/pitabwire/frame/v2/datastore/pool"
-	"github.com/pitabwire/frame/v2/workerpool"
+	"github.com/pitabwire/frame/v3/datastore"
+	"github.com/pitabwire/frame/v3/datastore/pool"
+	"github.com/pitabwire/frame/v3/workerpool"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
+
+// fieldDomain is the domain-name column of sending domains and domain telemetry.
+const fieldDomain = "domain"
 
 // fieldState is the state column name shared by state-filtered lookups.
 const fieldState = "state"
@@ -33,7 +36,7 @@ func NewDomainRepository(ctx context.Context, dbPool pool.Pool, wm workerpool.Ma
 }
 
 func (r *domainRepository) GetByDomain(ctx context.Context, domain string) (*models.SendingDomain, error) {
-	return r.GetLastestBy(ctx, map[string]any{"domain": domain})
+	return r.GetLastestBy(ctx, map[string]any{fieldDomain: domain})
 }
 
 func (r *domainRepository) GetActiveByTenant(ctx context.Context, tenantID string) ([]*models.SendingDomain, error) {

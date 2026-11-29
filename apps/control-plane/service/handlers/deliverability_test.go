@@ -3,8 +3,7 @@ package handlers_test
 import (
 	"testing"
 
-	"connectrpc.com/connect"
-	"github.com/pitabwire/frame/v2/frametests/definition"
+	"github.com/pitabwire/frame/v3/frametests/definition"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -36,24 +35,24 @@ func (s *HandlersTestSuite) TestCreateAndGetDomain() {
 
 		// Create domain
 		createResp, err := server.CreateDomain(ctx,
-			connect.NewRequest(&deliverabilityv1.CreateDomainRequest{
+			&deliverabilityv1.CreateDomainRequest{
 				Domain: "handler-test.example.com",
-			}),
+			},
 		)
 		require.NoError(t, err)
-		require.NotNil(t, createResp.Msg.GetData())
-		require.Equal(t, "handler-test.example.com", createResp.Msg.GetData().GetDomain())
+		require.NotNil(t, createResp.GetData())
+		require.Equal(t, "handler-test.example.com", createResp.GetData().GetDomain())
 
-		domainID := createResp.Msg.GetData().GetId()
+		domainID := createResp.GetData().GetId()
 
 		// Get domain
 		getResp, err := server.GetDomain(ctx,
-			connect.NewRequest(&deliverabilityv1.GetDomainRequest{
+			&deliverabilityv1.GetDomainRequest{
 				Id: domainID,
-			}),
+			},
 		)
 		require.NoError(t, err)
-		require.Equal(t, domainID, getResp.Msg.GetData().GetId())
+		require.Equal(t, domainID, getResp.GetData().GetId())
 	})
 }
 
@@ -70,12 +69,12 @@ func (s *HandlersTestSuite) TestCheckSuppression() {
 
 		// Check non-suppressed email
 		resp, err := server.CheckSuppression(ctx,
-			connect.NewRequest(&deliverabilityv1.CheckSuppressionRequest{
+			&deliverabilityv1.CheckSuppressionRequest{
 				Email: "user@example.com",
-			}),
+			},
 		)
 		require.NoError(t, err)
-		require.False(t, resp.Msg.GetSuppressed())
+		require.False(t, resp.GetSuppressed())
 	})
 }
 
@@ -91,11 +90,11 @@ func (s *HandlersTestSuite) TestGetSystemHealth() {
 		)
 
 		resp, err := server.GetSystemHealth(ctx,
-			connect.NewRequest(&deliverabilityv1.GetSystemHealthRequest{}),
+			&deliverabilityv1.GetSystemHealthRequest{},
 		)
 		require.NoError(t, err)
-		require.NotNil(t, resp.Msg)
-		require.Equal(t, int32(0), resp.Msg.GetTotalDomains())
+		require.NotNil(t, resp)
+		require.Equal(t, int32(0), resp.GetTotalDomains())
 	})
 }
 
@@ -122,17 +121,17 @@ func (s *HandlersTestSuite) TestCreatePolicyPersistsConditionsAndActions() {
 		})
 		require.NoError(t, err)
 
-		resp, err := server.CreatePolicy(ctx, connect.NewRequest(&deliverabilityv1.CreatePolicyRequest{
+		resp, err := server.CreatePolicy(ctx, &deliverabilityv1.CreatePolicyRequest{
 			Name:            "pause-on-bounce",
 			Priority:        10,
 			CooldownSeconds: 60,
 			Conditions:      conditions,
 			Actions:         actions,
-		}))
+		})
 		require.NoError(t, err)
-		require.NotEmpty(t, resp.Msg.GetData().GetId())
+		require.NotEmpty(t, resp.GetData().GetId())
 
-		stored, err := res.PolicyRepo.GetByID(ctx, resp.Msg.GetData().GetId())
+		stored, err := res.PolicyRepo.GetByID(ctx, resp.GetData().GetId())
 		require.NoError(t, err)
 		require.Equal(t, "bounce_rate", stored.Conditions["field"])
 		require.Equal(t, "pause_domain", stored.Actions["type"])
@@ -150,22 +149,22 @@ func (s *HandlersTestSuite) TestRegisterNodeUpsertsByHostname() {
 			res.NodeRepo, res.PolicyRepo, res.WarmupRepo, res.SuppressionRepo, res.ReputationSnapshotRepo,
 		)
 
-		first, err := server.RegisterNode(ctx, connect.NewRequest(&deliverabilityv1.RegisterNodeRequest{
+		first, err := server.RegisterNode(ctx, &deliverabilityv1.RegisterNodeRequest{
 			NodeType:  "postfix",
 			Hostname:  "mx-1.example.test",
 			AgentPort: 10025,
-		}))
+		})
 		require.NoError(t, err)
 
-		second, err := server.RegisterNode(ctx, connect.NewRequest(&deliverabilityv1.RegisterNodeRequest{
+		second, err := server.RegisterNode(ctx, &deliverabilityv1.RegisterNodeRequest{
 			NodeType:  "postfix",
 			Hostname:  "mx-1.example.test",
 			AgentPort: 10026,
-		}))
+		})
 		require.NoError(t, err)
-		require.Equal(t, first.Msg.GetData().GetId(), second.Msg.GetData().GetId())
+		require.Equal(t, first.GetData().GetId(), second.GetData().GetId())
 
-		stored, err := res.NodeRepo.GetByID(ctx, first.Msg.GetData().GetId())
+		stored, err := res.NodeRepo.GetByID(ctx, first.GetData().GetId())
 		require.NoError(t, err)
 		require.Equal(t, 10026, stored.AgentPort)
 	})

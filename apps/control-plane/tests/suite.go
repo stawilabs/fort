@@ -2,17 +2,17 @@ package tests
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
 
-	"github.com/pitabwire/frame/v2"
-	"github.com/pitabwire/frame/v2/config"
-	"github.com/pitabwire/frame/v2/datastore"
-	"github.com/pitabwire/frame/v2/frametests"
-	"github.com/pitabwire/frame/v2/frametests/definition"
-	"github.com/pitabwire/frame/v2/frametests/rlstest"
+	"github.com/pitabwire/frame/v3"
+	"github.com/pitabwire/frame/v3/config"
+	"github.com/pitabwire/frame/v3/datastore"
+	"github.com/pitabwire/frame/v3/datastore/pool"
+	"github.com/pitabwire/frame/v3/frametests"
+	"github.com/pitabwire/frame/v3/frametests/definition"
+	"github.com/pitabwire/frame/v3/frametests/rlstest"
 	"github.com/stretchr/testify/require"
 
 	dnsadapter "github.com/stawilabs/fort/adapters/dns"
@@ -35,6 +35,8 @@ type BaseTestSuite struct {
 
 // ServiceResources holds all instantiated repositories and business managers for tests.
 type ServiceResources struct {
+	DBPool pool.Pool
+
 	DomainRepo             repository.DomainRepository
 	DKIMRepo               repository.DKIMKeyRepository
 	PoolRepo               repository.IPPoolRepository
@@ -100,6 +102,7 @@ func (bs *BaseTestSuite) CreateService(
 	ctx, svc := frame.NewServiceWithContext(ctx,
 		frame.WithConfig(&cfg),
 		frame.WithTenancyProvider(rlsProv),
+		frame.WithSystemPrincipalAllowGlobal(repository.SystemPrincipalService),
 		frame.WithDatastore(),
 		frame.WithCacheManager(),
 		frametests.WithNoopDriver(),
@@ -111,21 +114,12 @@ func (bs *BaseTestSuite) CreateService(
 	dbPool := svc.DatastoreManager().GetPool(ctx, datastore.DefaultPoolName)
 	require.NotNil(t, dbPool)
 
-	// Run migrations — resolve path relative to this source file so tests
-	// work regardless of which package directory `go test` is invoked from.
-	// Apply each numbered subdirectory under migrations/ in lexicographic
-	// order so new migrations get picked up automatically.
+	// Run migrations through the production entry point, pointed at the
+	// migrations root (resolved relative to this source file), so every
+	// numbered subdirectory is applied the way the migrate Job applies it.
 	_, thisFile, _, _ := runtime.Caller(0)
 	migrationsRoot := filepath.Join(filepath.Dir(thisFile), "..", "migrations")
-	migDirs, err := os.ReadDir(migrationsRoot)
-	require.NoError(t, err)
-	for _, entry := range migDirs {
-		if !entry.IsDir() {
-			continue
-		}
-		migErr := repository.Migrate(ctx, svc.DatastoreManager(), filepath.Join(migrationsRoot, entry.Name()))
-		require.NoError(t, migErr)
-	}
+	require.NoError(t, repository.Migrate(ctx, svc.DatastoreManager(), migrationsRoot))
 
 	// Grant the unprivileged role access to the migrated schema, then flip
 	// all subsequent queries onto it so Postgres enforces the RLS policies.
@@ -181,6 +175,7 @@ func (bs *BaseTestSuite) CreateService(
 	fblIngester := feedback.NewFBLIngester(complaintEventRepo, suppressionRepo, domainRepo)
 
 	resources := &ServiceResources{
+		DBPool:                 dbPool,
 		DomainRepo:             domainRepo,
 		DKIMRepo:               dkimRepo,
 		PoolRepo:               poolRepo,
