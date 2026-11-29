@@ -7,8 +7,13 @@
 -- rows from the sending domain; this migration fixes existing rows, once.
 --
 -- Only two kinds of row are touched:
---   * rows with no tenant: they get the domain's tenant and partition;
---   * rows already of the domain's tenant: they get the domain's partition.
+--   * rows already of the domain's tenant: they get the domain's partition;
+--   * rows with no tenant are adopted by the domain's current owner only if
+--     the domain is verified (ACTIVE or SUSPENDED), the row was created at or
+--     after the current owner registered the domain (sending_domains
+--     created_at), and no other tenant has ever held a row for that domain
+--     name. Older tenantless rows may date from a previous owner and stay
+--     unassigned.
 -- A row of another tenant is history from before the domain changed hands
 -- and is never moved to the current owner.
 --
@@ -43,8 +48,14 @@ BEGIN
                   WHERE t.%I = d.domain
                     AND d.deleted_at IS NULL
                     AND d.tenant_id <> ''''
-                    AND (coalesce(t.tenant_id, '''') = ''''
-                         OR (t.tenant_id = d.tenant_id AND t.partition_id IS DISTINCT FROM d.partition_id))',
+                    AND (
+                        (t.tenant_id = d.tenant_id AND t.partition_id IS DISTINCT FROM d.partition_id)
+                        OR (coalesce(t.tenant_id, '''') = ''''
+                            AND d.state IN (''ACTIVE'', ''SUSPENDED'')
+                            AND t.created_at >= d.created_at
+                            AND NOT EXISTS (SELECT 1 FROM sending_domains AS o
+                                             WHERE o.domain = d.domain AND o.tenant_id <> d.tenant_id))
+                    )',
                 part, spec.col);
             GET DIAGNOSTICS fixed = ROW_COUNT;
             IF fixed > 0 THEN

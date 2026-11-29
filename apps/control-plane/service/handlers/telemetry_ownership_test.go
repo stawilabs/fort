@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/pitabwire/frame/v3/frametests/definition"
 	"github.com/pitabwire/frame/v3/security"
+	"github.com/pitabwire/util"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -256,12 +257,27 @@ func (s *HandlersTestSuite) legacyDelivery(
 	queueID, tenantID, partitionID string,
 ) {
 	t.Helper()
+	s.legacyDeliveryAt(t, res, ownedDomain, queueID, tenantID, partitionID, time.Time{})
+}
+
+// legacyDeliveryAt writes a legacy row for domain; a non-zero createdAt
+// backdates it.
+func (s *HandlersTestSuite) legacyDeliveryAt(
+	t *testing.T, res *apptests.ServiceResources, domain, queueID, tenantID, partitionID string, createdAt time.Time,
+) {
+	t.Helper()
 	row := &models.DeliveryEvent{
-		MTANodeID: "node-1", QueueID: queueID, SenderDomain: ownedDomain,
+		MTANodeID: "node-1", QueueID: queueID, SenderDomain: domain,
 		RecipientDomain: "gmail.com", Status: "delivered", Timestamp: time.Now(),
 	}
 	row.TenantID = tenantID
 	row.PartitionID = partitionID
+	if !createdAt.IsZero() {
+		row.ID = util.IDString()
+		row.CreatedAt = createdAt
+		row.ModifiedAt = createdAt
+		row.Version = 1 // keep the backdated CreatedAt
+	}
 	require.NoError(t, res.DeliveryEventRepo.CreateOrIgnore(
 		repository.SystemScope(context.Background(), "test: legacy rows"), row))
 }
@@ -310,6 +326,35 @@ func (s *HandlersTestSuite) TestOwnership_BackfillStampsTelemetryFromDomain() {
 		rows, err = o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "bf-previous-owner"}, 0, 10)
 		require.NoError(t, err)
 		require.Empty(t, rows)
+	})
+}
+
+// TestOwnership_BackfillLeavesPreOwnershipRowsUnassigned: when a domain was
+// re-owned, tenantless rows from before the current owner registered it
+// belong to the earlier owner's time and stay unassigned. Tenantless rows of
+// an unverified domain are not adopted either.
+func (s *HandlersTestSuite) TestOwnership_BackfillLeavesPreOwnershipRowsUnassigned() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		o := s.setupOwnership(t, dep)
+
+		// The domain was registered just now; this row predates that claim.
+		s.legacyDeliveryAt(t, o.res, ownedDomain, "bf-before-claim", "", "", time.Now().Add(-30*24*time.Hour))
+
+		unverified := "unverified.example.com"
+		require.NoError(
+			t,
+			o.res.DomainRepo.Create(o.owner, &models.SendingDomain{Domain: unverified, State: "PENDING_VERIFICATION"}),
+		)
+		s.legacyDeliveryAt(t, o.res, unverified, "bf-unverified", "", "", time.Time{})
+
+		runTelemetryBackfill(t, o.res)
+
+		tenantID, partitionID := s.deliveryTenancy(t, o.res, "bf-before-claim")
+		require.Empty(t, tenantID, "rows from before the current owner's claim stay unassigned")
+		require.Empty(t, partitionID)
+
+		tenantID, _ = s.deliveryTenancy(t, o.res, "bf-unverified")
+		require.Empty(t, tenantID, "an unverified domain does not adopt tenantless rows")
 	})
 }
 
