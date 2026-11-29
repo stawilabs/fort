@@ -10,6 +10,7 @@ import (
 	"sort"
 
 	"github.com/pitabwire/frame/v3/datastore"
+	"github.com/pitabwire/frame/v3/datastore/pool"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
@@ -46,6 +47,13 @@ func Migrate(ctx context.Context, dbManager datastore.Manager, migrationPath str
 			return fmt.Errorf("migrate %s: %w", dir, migErr)
 		}
 		if i == 0 {
+			// Postgres refuses to alter the type of a column a policy uses,
+			// so drop the telemetry policies (from frame's previous run, or
+			// the old 0003/0004 migrations) before AutoMigrating; frame's
+			// Install recreates them right after.
+			if dropErr := dropTelemetryPolicies(ctx, dbPool); dropErr != nil {
+				return dropErr
+			}
 			// The partitioned telemetry tables exist now; AutoMigrate their
 			// models (dir is already applied, so its SQL is not re-run).
 			if migErr := dbManager.Migrate(ctx, dbPool, dir, telemetryModels()...); migErr != nil {
@@ -62,6 +70,26 @@ func coreModels() []any {
 		&models.MTANode{}, &models.Policy{}, &models.WarmupPlan{}, &models.DNSProvider{},
 		&models.Suppression{}, &models.Tenant{}, &models.MailMessage{}, &models.MessageAttachment{},
 	}
+}
+
+// telemetryTables are the range-partitioned tables 0001 creates.
+//
+//nolint:gochecknoglobals // immutable list
+var telemetryTables = []string{
+	"delivery_events", "complaint_events", "dmarc_records", "reputation_snapshots", "policy_decisions",
+}
+
+// dropTelemetryPolicies drops the tenancy policy on each telemetry table so
+// AutoMigrate can alter their columns; frame's Install recreates it.
+func dropTelemetryPolicies(ctx context.Context, dbPool pool.Pool) error {
+	db := dbPool.DB(SystemScope(ctx, "migrate: drop telemetry policies"), false)
+	for _, table := range telemetryTables {
+		stmt := fmt.Sprintf("DROP POLICY IF EXISTS app_tenancy_isolation ON %s", table)
+		if err := db.Exec(stmt).Error; err != nil {
+			return fmt.Errorf("migrate: %s: %w", stmt, err)
+		}
+	}
+	return nil
 }
 
 // telemetryModels are the range-partitioned tables 0001 creates.
