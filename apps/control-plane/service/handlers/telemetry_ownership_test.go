@@ -242,7 +242,7 @@ func runTelemetryBackfill(t *testing.T, res *apptests.ServiceResources) {
 		"..",
 		"migrations",
 		"0005",
-		"20261129_telemetry_tenancy_backfill.sql",
+		"20261130_telemetry_tenancy_backfill.sql",
 	)
 	sqlText, err := os.ReadFile(sqlPath)
 	require.NoError(t, err)
