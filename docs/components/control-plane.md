@@ -8,9 +8,9 @@
 apps/control-plane/
 ├── cmd/main.go              service composition + lifecycle
 ├── config/config.go         env-driven config + production-readiness validation
-├── migrations/              SQL migrations (GORM AutoMigrate runs first)
+├── migrations/              SQL only for what GORM cannot express, and data migrations
 │   ├── 0001/20260218_initial_schema.sql
-│   └── 0002/20260428_add_audit_columns.sql
+│   └── 0005/20261130_telemetry_tenancy_backfill.sql
 ├── service/
 │   ├── handlers/            Connect RPC + REST handlers
 │   ├── business/            domain-driven managers

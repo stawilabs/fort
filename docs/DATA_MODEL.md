@@ -37,11 +37,11 @@ One repository per model in `apps/control-plane/service/repository/`. They wrap 
 
 ```
 apps/control-plane/migrations/
-├── 0001/20260218_initial_schema.sql   ← initial schema
-└── 0002/20260428_add_audit_columns.sql ← audit-trail columns
+├── 0001/20260218_initial_schema.sql            ← only what GORM cannot express
+└── 0005/20261130_telemetry_tenancy_backfill.sql ← one-off data backfill
 ```
 
-GORM `AutoMigrate` runs first (from `repository/migrate.go`), then the SQL migrations under `MIGRATION_PATH` (the migrations root; each numbered subdirectory in order) apply. The control-plane image sets `MIGRATION_PATH=/migrations`.
+The schema comes from the models: GORM `AutoMigrate` creates and alters every table, and frame installs its tenancy RLS policy on each. SQL holds only what GORM cannot express (the range-partitioned telemetry tables, their indexes, indexes over BaseModel columns) and data migrations. `repository.Migrate` runs AutoMigrate for the core models, applies 0001, AutoMigrates the telemetry models, then applies the remaining (data) directories under `MIGRATION_PATH` in order. The control-plane image sets `MIGRATION_PATH=/migrations`.
 
 ## State machines
 

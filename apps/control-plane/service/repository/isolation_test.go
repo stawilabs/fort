@@ -68,9 +68,9 @@ func (s *IsolationTestSuite) TestSendingDomainCrossTenantIsolation() {
 	})
 }
 
-// TestDeliveryEventCrossTenantIsolation covers a SQL-managed partitioned
-// table: migration 0003 installs the RLS policy that GORM AutoMigrate never
-// touches. Without it any tenant could read every tenant's telemetry.
+// TestDeliveryEventCrossTenantIsolation covers a partitioned telemetry table:
+// 0001 creates it partitioned, and AutoMigrating its model lets frame install
+// the tenancy policy. Without it any tenant could read every tenant's telemetry.
 func (s *IsolationTestSuite) TestDeliveryEventCrossTenantIsolation() {
 	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
 		_, ctx, res := s.CreateService(t, dep)
@@ -170,9 +170,9 @@ func (s *IsolationTestSuite) TestSystemScopeSeesEveryTenant() {
 	})
 }
 
-// TestTelemetryPoliciesUseInlineForm: migration 0004 replaces the per-row
-// app_tenancy_matches() policies of 0003 with frame's inline form, whose
-// settings are read once per query, on every SQL-managed telemetry table.
+// TestTelemetryPoliciesUseInlineForm: every partitioned telemetry table gets
+// frame's own tenancy policy (installed when its model is AutoMigrated), in
+// frame's inline form whose settings are read once per query, with FORCE RLS.
 func (s *IsolationTestSuite) TestTelemetryPoliciesUseInlineForm() {
 	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
 		_, ctx, res := s.CreateService(t, dep)

@@ -44,7 +44,7 @@ type DMARCRecord struct {
 	OrgName      string    `gorm:"type:varchar(255);not null;default:''" json:"org_name"`
 	Domain       string    `gorm:"type:varchar(255);not null"            json:"domain"`
 	SourceIP     string    `gorm:"type:varchar(45);not null"             json:"source_ip"`
-	Count        int       `gorm:"not null;default:0"                    json:"count"`
+	Count        int       `gorm:"type:integer;not null;default:0"       json:"count"`
 	Disposition  string    `gorm:"type:varchar(50);not null;default:''"  json:"disposition"`
 	DKIMResult   string    `gorm:"type:varchar(20);not null;default:''"  json:"dkim_result"`
 	SPFResult    string    `gorm:"type:varchar(20);not null;default:''"  json:"spf_result"`
@@ -64,14 +64,14 @@ type ReputationSnapshot struct {
 	Domain        string    `gorm:"type:varchar(255);not null"                  json:"domain"`
 	IP            string    `gorm:"type:varchar(45);not null;default:''"        json:"ip"`
 	ISP           string    `gorm:"type:varchar(100);not null;default:''"       json:"isp"`
-	Score         float64   `gorm:"not null;default:0"                          json:"score"`
+	Score         float64   `gorm:"type:double precision;not null;default:0"    json:"score"`
 	Band          string    `gorm:"type:varchar(20);not null;default:'unknown'" json:"band"`
-	BounceRate    float64   `gorm:"not null;default:0"                          json:"bounce_rate"`
-	DeferralRate  float64   `gorm:"not null;default:0"                          json:"deferral_rate"`
-	ComplaintRate float64   `gorm:"not null;default:0"                          json:"complaint_rate"`
-	DKIMPassRate  float64   `gorm:"not null;default:0"                          json:"dkim_pass_rate"`
-	SPFPassRate   float64   `gorm:"not null;default:0"                          json:"spf_pass_rate"`
-	BlocklistHits int       `gorm:"not null;default:0"                          json:"blocklist_hits"`
+	BounceRate    float64   `gorm:"type:double precision;not null;default:0"    json:"bounce_rate"`
+	DeferralRate  float64   `gorm:"type:double precision;not null;default:0"    json:"deferral_rate"`
+	ComplaintRate float64   `gorm:"type:double precision;not null;default:0"    json:"complaint_rate"`
+	DKIMPassRate  float64   `gorm:"type:double precision;not null;default:0"    json:"dkim_pass_rate"`
+	SPFPassRate   float64   `gorm:"type:double precision;not null;default:0"    json:"spf_pass_rate"`
+	BlocklistHits int       `gorm:"type:integer;not null;default:0"             json:"blocklist_hits"`
 	ComputedAt    time.Time `gorm:"not null;default:now()"                      json:"computed_at"`
 }
 
