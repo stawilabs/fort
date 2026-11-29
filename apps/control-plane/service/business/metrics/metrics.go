@@ -5,7 +5,7 @@
 // while system paths simply record without tenant attributes.
 package metrics
 
-import "github.com/pitabwire/frame/v2/telemetry"
+import "github.com/pitabwire/frame/v3/telemetry"
 
 var businessMetrics = telemetry.NewBusinessMetrics("fort-control-plane")
 

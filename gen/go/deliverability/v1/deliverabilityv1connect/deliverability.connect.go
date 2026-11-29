@@ -5,20 +5,11 @@
 package deliverabilityv1connect
 
 import (
-	connect "connectrpc.com/connect"
+	connect "connectrpc.com/connect/v2"
 	context "context"
-	errors "errors"
 	v1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
-	http "net/http"
-	strings "strings"
+	sync "sync"
 )
-
-// This is a compile-time assertion to ensure that this generated file and the connect package are
-// compatible. If you get a compiler error that this constant is not defined, this code was
-// generated with a version of connect newer than the one compiled into your binary. You can fix the
-// problem by either regenerating this code with an older version of connect or updating the connect
-// version compiled into your binary.
-const _ = connect.IsAtLeastVersion1_13_0
 
 const (
 	// DeliverabilityServiceName is the fully-qualified name of the DeliverabilityService service.
@@ -27,1163 +18,1431 @@ const (
 	AgentServiceName = "deliverability.v1.AgentService"
 )
 
-// These constants are the fully-qualified names of the RPCs defined in this package. They're
-// exposed at runtime as Spec.Procedure and as the final two segments of the HTTP route.
+// These constants are the procedure names of the RPCs defined in this package. They're exposed at
+// runtime as Spec.Procedure and as the final two segments of the HTTP route.
 //
 // Note that these are different from the fully-qualified method names used by
 // google.golang.org/protobuf/reflect/protoreflect. To convert from these constants to
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// DeliverabilityServiceCreateDomainProcedure is the fully-qualified name of the
-	// DeliverabilityService's CreateDomain RPC.
+	// DeliverabilityServiceCreateDomainProcedure is the procedure name of the DeliverabilityService's
+	// CreateDomain RPC.
 	DeliverabilityServiceCreateDomainProcedure = "/deliverability.v1.DeliverabilityService/CreateDomain"
-	// DeliverabilityServiceGetDomainProcedure is the fully-qualified name of the
-	// DeliverabilityService's GetDomain RPC.
+	// DeliverabilityServiceGetDomainProcedure is the procedure name of the DeliverabilityService's
+	// GetDomain RPC.
 	DeliverabilityServiceGetDomainProcedure = "/deliverability.v1.DeliverabilityService/GetDomain"
-	// DeliverabilityServiceListDomainsProcedure is the fully-qualified name of the
-	// DeliverabilityService's ListDomains RPC.
+	// DeliverabilityServiceListDomainsProcedure is the procedure name of the DeliverabilityService's
+	// ListDomains RPC.
 	DeliverabilityServiceListDomainsProcedure = "/deliverability.v1.DeliverabilityService/ListDomains"
-	// DeliverabilityServiceVerifyDomainProcedure is the fully-qualified name of the
-	// DeliverabilityService's VerifyDomain RPC.
+	// DeliverabilityServiceVerifyDomainProcedure is the procedure name of the DeliverabilityService's
+	// VerifyDomain RPC.
 	DeliverabilityServiceVerifyDomainProcedure = "/deliverability.v1.DeliverabilityService/VerifyDomain"
-	// DeliverabilityServiceDeleteDomainProcedure is the fully-qualified name of the
-	// DeliverabilityService's DeleteDomain RPC.
+	// DeliverabilityServiceDeleteDomainProcedure is the procedure name of the DeliverabilityService's
+	// DeleteDomain RPC.
 	DeliverabilityServiceDeleteDomainProcedure = "/deliverability.v1.DeliverabilityService/DeleteDomain"
-	// DeliverabilityServiceRotateDKIMProcedure is the fully-qualified name of the
-	// DeliverabilityService's RotateDKIM RPC.
+	// DeliverabilityServiceRotateDKIMProcedure is the procedure name of the DeliverabilityService's
+	// RotateDKIM RPC.
 	DeliverabilityServiceRotateDKIMProcedure = "/deliverability.v1.DeliverabilityService/RotateDKIM"
-	// DeliverabilityServiceListDKIMKeysProcedure is the fully-qualified name of the
-	// DeliverabilityService's ListDKIMKeys RPC.
+	// DeliverabilityServiceListDKIMKeysProcedure is the procedure name of the DeliverabilityService's
+	// ListDKIMKeys RPC.
 	DeliverabilityServiceListDKIMKeysProcedure = "/deliverability.v1.DeliverabilityService/ListDKIMKeys"
-	// DeliverabilityServiceCreateIPPoolProcedure is the fully-qualified name of the
-	// DeliverabilityService's CreateIPPool RPC.
+	// DeliverabilityServiceCreateIPPoolProcedure is the procedure name of the DeliverabilityService's
+	// CreateIPPool RPC.
 	DeliverabilityServiceCreateIPPoolProcedure = "/deliverability.v1.DeliverabilityService/CreateIPPool"
-	// DeliverabilityServiceGetIPPoolProcedure is the fully-qualified name of the
-	// DeliverabilityService's GetIPPool RPC.
+	// DeliverabilityServiceGetIPPoolProcedure is the procedure name of the DeliverabilityService's
+	// GetIPPool RPC.
 	DeliverabilityServiceGetIPPoolProcedure = "/deliverability.v1.DeliverabilityService/GetIPPool"
-	// DeliverabilityServiceListIPPoolsProcedure is the fully-qualified name of the
-	// DeliverabilityService's ListIPPools RPC.
+	// DeliverabilityServiceListIPPoolsProcedure is the procedure name of the DeliverabilityService's
+	// ListIPPools RPC.
 	DeliverabilityServiceListIPPoolsProcedure = "/deliverability.v1.DeliverabilityService/ListIPPools"
-	// DeliverabilityServiceAddIPToPoolProcedure is the fully-qualified name of the
-	// DeliverabilityService's AddIPToPool RPC.
+	// DeliverabilityServiceAddIPToPoolProcedure is the procedure name of the DeliverabilityService's
+	// AddIPToPool RPC.
 	DeliverabilityServiceAddIPToPoolProcedure = "/deliverability.v1.DeliverabilityService/AddIPToPool"
-	// DeliverabilityServiceRemoveIPFromPoolProcedure is the fully-qualified name of the
+	// DeliverabilityServiceRemoveIPFromPoolProcedure is the procedure name of the
 	// DeliverabilityService's RemoveIPFromPool RPC.
 	DeliverabilityServiceRemoveIPFromPoolProcedure = "/deliverability.v1.DeliverabilityService/RemoveIPFromPool"
-	// DeliverabilityServiceCreateWarmupPlanProcedure is the fully-qualified name of the
+	// DeliverabilityServiceCreateWarmupPlanProcedure is the procedure name of the
 	// DeliverabilityService's CreateWarmupPlan RPC.
 	DeliverabilityServiceCreateWarmupPlanProcedure = "/deliverability.v1.DeliverabilityService/CreateWarmupPlan"
-	// DeliverabilityServiceGetWarmupPlanProcedure is the fully-qualified name of the
-	// DeliverabilityService's GetWarmupPlan RPC.
+	// DeliverabilityServiceGetWarmupPlanProcedure is the procedure name of the DeliverabilityService's
+	// GetWarmupPlan RPC.
 	DeliverabilityServiceGetWarmupPlanProcedure = "/deliverability.v1.DeliverabilityService/GetWarmupPlan"
-	// DeliverabilityServicePauseWarmupProcedure is the fully-qualified name of the
-	// DeliverabilityService's PauseWarmup RPC.
+	// DeliverabilityServicePauseWarmupProcedure is the procedure name of the DeliverabilityService's
+	// PauseWarmup RPC.
 	DeliverabilityServicePauseWarmupProcedure = "/deliverability.v1.DeliverabilityService/PauseWarmup"
-	// DeliverabilityServiceResumeWarmupProcedure is the fully-qualified name of the
-	// DeliverabilityService's ResumeWarmup RPC.
+	// DeliverabilityServiceResumeWarmupProcedure is the procedure name of the DeliverabilityService's
+	// ResumeWarmup RPC.
 	DeliverabilityServiceResumeWarmupProcedure = "/deliverability.v1.DeliverabilityService/ResumeWarmup"
-	// DeliverabilityServiceCreatePolicyProcedure is the fully-qualified name of the
-	// DeliverabilityService's CreatePolicy RPC.
+	// DeliverabilityServiceCreatePolicyProcedure is the procedure name of the DeliverabilityService's
+	// CreatePolicy RPC.
 	DeliverabilityServiceCreatePolicyProcedure = "/deliverability.v1.DeliverabilityService/CreatePolicy"
-	// DeliverabilityServiceUpdatePolicyProcedure is the fully-qualified name of the
-	// DeliverabilityService's UpdatePolicy RPC.
+	// DeliverabilityServiceUpdatePolicyProcedure is the procedure name of the DeliverabilityService's
+	// UpdatePolicy RPC.
 	DeliverabilityServiceUpdatePolicyProcedure = "/deliverability.v1.DeliverabilityService/UpdatePolicy"
-	// DeliverabilityServiceListPoliciesProcedure is the fully-qualified name of the
-	// DeliverabilityService's ListPolicies RPC.
+	// DeliverabilityServiceListPoliciesProcedure is the procedure name of the DeliverabilityService's
+	// ListPolicies RPC.
 	DeliverabilityServiceListPoliciesProcedure = "/deliverability.v1.DeliverabilityService/ListPolicies"
-	// DeliverabilityServiceDeletePolicyProcedure is the fully-qualified name of the
-	// DeliverabilityService's DeletePolicy RPC.
+	// DeliverabilityServiceDeletePolicyProcedure is the procedure name of the DeliverabilityService's
+	// DeletePolicy RPC.
 	DeliverabilityServiceDeletePolicyProcedure = "/deliverability.v1.DeliverabilityService/DeletePolicy"
-	// DeliverabilityServiceGetReputationProcedure is the fully-qualified name of the
-	// DeliverabilityService's GetReputation RPC.
+	// DeliverabilityServiceGetReputationProcedure is the procedure name of the DeliverabilityService's
+	// GetReputation RPC.
 	DeliverabilityServiceGetReputationProcedure = "/deliverability.v1.DeliverabilityService/GetReputation"
-	// DeliverabilityServiceGetReputationHistoryProcedure is the fully-qualified name of the
+	// DeliverabilityServiceGetReputationHistoryProcedure is the procedure name of the
 	// DeliverabilityService's GetReputationHistory RPC.
 	DeliverabilityServiceGetReputationHistoryProcedure = "/deliverability.v1.DeliverabilityService/GetReputationHistory"
-	// DeliverabilityServiceRegisterNodeProcedure is the fully-qualified name of the
-	// DeliverabilityService's RegisterNode RPC.
+	// DeliverabilityServiceRegisterNodeProcedure is the procedure name of the DeliverabilityService's
+	// RegisterNode RPC.
 	DeliverabilityServiceRegisterNodeProcedure = "/deliverability.v1.DeliverabilityService/RegisterNode"
-	// DeliverabilityServiceListNodesProcedure is the fully-qualified name of the
-	// DeliverabilityService's ListNodes RPC.
+	// DeliverabilityServiceListNodesProcedure is the procedure name of the DeliverabilityService's
+	// ListNodes RPC.
 	DeliverabilityServiceListNodesProcedure = "/deliverability.v1.DeliverabilityService/ListNodes"
-	// DeliverabilityServiceNodeHeartbeatProcedure is the fully-qualified name of the
-	// DeliverabilityService's NodeHeartbeat RPC.
+	// DeliverabilityServiceNodeHeartbeatProcedure is the procedure name of the DeliverabilityService's
+	// NodeHeartbeat RPC.
 	DeliverabilityServiceNodeHeartbeatProcedure = "/deliverability.v1.DeliverabilityService/NodeHeartbeat"
-	// DeliverabilityServicePauseDomainProcedure is the fully-qualified name of the
-	// DeliverabilityService's PauseDomain RPC.
+	// DeliverabilityServicePauseDomainProcedure is the procedure name of the DeliverabilityService's
+	// PauseDomain RPC.
 	DeliverabilityServicePauseDomainProcedure = "/deliverability.v1.DeliverabilityService/PauseDomain"
-	// DeliverabilityServiceResumeDomainProcedure is the fully-qualified name of the
-	// DeliverabilityService's ResumeDomain RPC.
+	// DeliverabilityServiceResumeDomainProcedure is the procedure name of the DeliverabilityService's
+	// ResumeDomain RPC.
 	DeliverabilityServiceResumeDomainProcedure = "/deliverability.v1.DeliverabilityService/ResumeDomain"
-	// DeliverabilityServicePausePoolProcedure is the fully-qualified name of the
-	// DeliverabilityService's PausePool RPC.
+	// DeliverabilityServicePausePoolProcedure is the procedure name of the DeliverabilityService's
+	// PausePool RPC.
 	DeliverabilityServicePausePoolProcedure = "/deliverability.v1.DeliverabilityService/PausePool"
-	// DeliverabilityServiceResumePoolProcedure is the fully-qualified name of the
-	// DeliverabilityService's ResumePool RPC.
+	// DeliverabilityServiceResumePoolProcedure is the procedure name of the DeliverabilityService's
+	// ResumePool RPC.
 	DeliverabilityServiceResumePoolProcedure = "/deliverability.v1.DeliverabilityService/ResumePool"
-	// DeliverabilityServiceCheckSuppressionProcedure is the fully-qualified name of the
+	// DeliverabilityServiceCheckSuppressionProcedure is the procedure name of the
 	// DeliverabilityService's CheckSuppression RPC.
 	DeliverabilityServiceCheckSuppressionProcedure = "/deliverability.v1.DeliverabilityService/CheckSuppression"
-	// DeliverabilityServiceGetDomainHealthProcedure is the fully-qualified name of the
+	// DeliverabilityServiceGetDomainHealthProcedure is the procedure name of the
 	// DeliverabilityService's GetDomainHealth RPC.
 	DeliverabilityServiceGetDomainHealthProcedure = "/deliverability.v1.DeliverabilityService/GetDomainHealth"
-	// DeliverabilityServiceGetSystemHealthProcedure is the fully-qualified name of the
+	// DeliverabilityServiceGetSystemHealthProcedure is the procedure name of the
 	// DeliverabilityService's GetSystemHealth RPC.
 	DeliverabilityServiceGetSystemHealthProcedure = "/deliverability.v1.DeliverabilityService/GetSystemHealth"
-	// AgentServicePolicyCheckProcedure is the fully-qualified name of the AgentService's PolicyCheck
-	// RPC.
+	// AgentServicePolicyCheckProcedure is the procedure name of the AgentService's PolicyCheck RPC.
 	AgentServicePolicyCheckProcedure = "/deliverability.v1.AgentService/PolicyCheck"
-	// AgentServiceReportDeliveryProcedure is the fully-qualified name of the AgentService's
-	// ReportDelivery RPC.
+	// AgentServiceReportDeliveryProcedure is the procedure name of the AgentService's ReportDelivery
+	// RPC.
 	AgentServiceReportDeliveryProcedure = "/deliverability.v1.AgentService/ReportDelivery"
-	// AgentServiceGetRoutingProcedure is the fully-qualified name of the AgentService's GetRouting RPC.
+	// AgentServiceGetRoutingProcedure is the procedure name of the AgentService's GetRouting RPC.
 	AgentServiceGetRoutingProcedure = "/deliverability.v1.AgentService/GetRouting"
-	// AgentServiceHeartbeatProcedure is the fully-qualified name of the AgentService's Heartbeat RPC.
+	// AgentServiceHeartbeatProcedure is the procedure name of the AgentService's Heartbeat RPC.
 	AgentServiceHeartbeatProcedure = "/deliverability.v1.AgentService/Heartbeat"
+)
+
+var (
+	deliverabilityServiceCreateDomainSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("CreateDomain"),
+			Procedure:  DeliverabilityServiceCreateDomainProcedure,
+		}
+	})
+	deliverabilityServiceGetDomainSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("GetDomain"),
+			Procedure:  DeliverabilityServiceGetDomainProcedure,
+		}
+	})
+	deliverabilityServiceListDomainsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("ListDomains"),
+			Procedure:  DeliverabilityServiceListDomainsProcedure,
+		}
+	})
+	deliverabilityServiceVerifyDomainSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("VerifyDomain"),
+			Procedure:  DeliverabilityServiceVerifyDomainProcedure,
+		}
+	})
+	deliverabilityServiceDeleteDomainSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("DeleteDomain"),
+			Procedure:  DeliverabilityServiceDeleteDomainProcedure,
+		}
+	})
+	deliverabilityServiceRotateDKIMSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("RotateDKIM"),
+			Procedure:  DeliverabilityServiceRotateDKIMProcedure,
+		}
+	})
+	deliverabilityServiceListDKIMKeysSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("ListDKIMKeys"),
+			Procedure:  DeliverabilityServiceListDKIMKeysProcedure,
+		}
+	})
+	deliverabilityServiceCreateIPPoolSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("CreateIPPool"),
+			Procedure:  DeliverabilityServiceCreateIPPoolProcedure,
+		}
+	})
+	deliverabilityServiceGetIPPoolSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("GetIPPool"),
+			Procedure:  DeliverabilityServiceGetIPPoolProcedure,
+		}
+	})
+	deliverabilityServiceListIPPoolsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("ListIPPools"),
+			Procedure:  DeliverabilityServiceListIPPoolsProcedure,
+		}
+	})
+	deliverabilityServiceAddIPToPoolSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("AddIPToPool"),
+			Procedure:  DeliverabilityServiceAddIPToPoolProcedure,
+		}
+	})
+	deliverabilityServiceRemoveIPFromPoolSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("RemoveIPFromPool"),
+			Procedure:  DeliverabilityServiceRemoveIPFromPoolProcedure,
+		}
+	})
+	deliverabilityServiceCreateWarmupPlanSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("CreateWarmupPlan"),
+			Procedure:  DeliverabilityServiceCreateWarmupPlanProcedure,
+		}
+	})
+	deliverabilityServiceGetWarmupPlanSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("GetWarmupPlan"),
+			Procedure:  DeliverabilityServiceGetWarmupPlanProcedure,
+		}
+	})
+	deliverabilityServicePauseWarmupSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("PauseWarmup"),
+			Procedure:  DeliverabilityServicePauseWarmupProcedure,
+		}
+	})
+	deliverabilityServiceResumeWarmupSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("ResumeWarmup"),
+			Procedure:  DeliverabilityServiceResumeWarmupProcedure,
+		}
+	})
+	deliverabilityServiceCreatePolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("CreatePolicy"),
+			Procedure:  DeliverabilityServiceCreatePolicyProcedure,
+		}
+	})
+	deliverabilityServiceUpdatePolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("UpdatePolicy"),
+			Procedure:  DeliverabilityServiceUpdatePolicyProcedure,
+		}
+	})
+	deliverabilityServiceListPoliciesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("ListPolicies"),
+			Procedure:  DeliverabilityServiceListPoliciesProcedure,
+		}
+	})
+	deliverabilityServiceDeletePolicySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("DeletePolicy"),
+			Procedure:  DeliverabilityServiceDeletePolicyProcedure,
+		}
+	})
+	deliverabilityServiceGetReputationSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("GetReputation"),
+			Procedure:  DeliverabilityServiceGetReputationProcedure,
+		}
+	})
+	deliverabilityServiceGetReputationHistorySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("GetReputationHistory"),
+			Procedure:  DeliverabilityServiceGetReputationHistoryProcedure,
+		}
+	})
+	deliverabilityServiceRegisterNodeSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("RegisterNode"),
+			Procedure:  DeliverabilityServiceRegisterNodeProcedure,
+		}
+	})
+	deliverabilityServiceListNodesSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("ListNodes"),
+			Procedure:  DeliverabilityServiceListNodesProcedure,
+		}
+	})
+	deliverabilityServiceNodeHeartbeatSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("NodeHeartbeat"),
+			Procedure:  DeliverabilityServiceNodeHeartbeatProcedure,
+		}
+	})
+	deliverabilityServicePauseDomainSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("PauseDomain"),
+			Procedure:  DeliverabilityServicePauseDomainProcedure,
+		}
+	})
+	deliverabilityServiceResumeDomainSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("ResumeDomain"),
+			Procedure:  DeliverabilityServiceResumeDomainProcedure,
+		}
+	})
+	deliverabilityServicePausePoolSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("PausePool"),
+			Procedure:  DeliverabilityServicePausePoolProcedure,
+		}
+	})
+	deliverabilityServiceResumePoolSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("ResumePool"),
+			Procedure:  DeliverabilityServiceResumePoolProcedure,
+		}
+	})
+	deliverabilityServiceCheckSuppressionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("CheckSuppression"),
+			Procedure:  DeliverabilityServiceCheckSuppressionProcedure,
+		}
+	})
+	deliverabilityServiceGetDomainHealthSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("GetDomainHealth"),
+			Procedure:  DeliverabilityServiceGetDomainHealthProcedure,
+		}
+	})
+	deliverabilityServiceGetSystemHealthSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods().ByName("GetSystemHealth"),
+			Procedure:  DeliverabilityServiceGetSystemHealthProcedure,
+		}
+	})
 )
 
 // DeliverabilityServiceClient is a client for the deliverability.v1.DeliverabilityService service.
 type DeliverabilityServiceClient interface {
 	// Domain Management
-	CreateDomain(context.Context, *connect.Request[v1.CreateDomainRequest]) (*connect.Response[v1.CreateDomainResponse], error)
-	GetDomain(context.Context, *connect.Request[v1.GetDomainRequest]) (*connect.Response[v1.GetDomainResponse], error)
-	ListDomains(context.Context, *connect.Request[v1.ListDomainsRequest]) (*connect.Response[v1.ListDomainsResponse], error)
-	VerifyDomain(context.Context, *connect.Request[v1.VerifyDomainRequest]) (*connect.Response[v1.VerifyDomainResponse], error)
-	DeleteDomain(context.Context, *connect.Request[v1.DeleteDomainRequest]) (*connect.Response[v1.DeleteDomainResponse], error)
+	CreateDomain(context.Context, *v1.CreateDomainRequest) (*v1.CreateDomainResponse, error)
+	GetDomain(context.Context, *v1.GetDomainRequest) (*v1.GetDomainResponse, error)
+	ListDomains(context.Context, *v1.ListDomainsRequest) (*v1.ListDomainsResponse, error)
+	VerifyDomain(context.Context, *v1.VerifyDomainRequest) (*v1.VerifyDomainResponse, error)
+	DeleteDomain(context.Context, *v1.DeleteDomainRequest) (*v1.DeleteDomainResponse, error)
 	// DKIM
-	RotateDKIM(context.Context, *connect.Request[v1.RotateDKIMRequest]) (*connect.Response[v1.RotateDKIMResponse], error)
-	ListDKIMKeys(context.Context, *connect.Request[v1.ListDKIMKeysRequest]) (*connect.Response[v1.ListDKIMKeysResponse], error)
+	RotateDKIM(context.Context, *v1.RotateDKIMRequest) (*v1.RotateDKIMResponse, error)
+	ListDKIMKeys(context.Context, *v1.ListDKIMKeysRequest) (*v1.ListDKIMKeysResponse, error)
 	// IP Pools
-	CreateIPPool(context.Context, *connect.Request[v1.CreateIPPoolRequest]) (*connect.Response[v1.CreateIPPoolResponse], error)
-	GetIPPool(context.Context, *connect.Request[v1.GetIPPoolRequest]) (*connect.Response[v1.GetIPPoolResponse], error)
-	ListIPPools(context.Context, *connect.Request[v1.ListIPPoolsRequest]) (*connect.Response[v1.ListIPPoolsResponse], error)
-	AddIPToPool(context.Context, *connect.Request[v1.AddIPToPoolRequest]) (*connect.Response[v1.AddIPToPoolResponse], error)
-	RemoveIPFromPool(context.Context, *connect.Request[v1.RemoveIPFromPoolRequest]) (*connect.Response[v1.RemoveIPFromPoolResponse], error)
+	CreateIPPool(context.Context, *v1.CreateIPPoolRequest) (*v1.CreateIPPoolResponse, error)
+	GetIPPool(context.Context, *v1.GetIPPoolRequest) (*v1.GetIPPoolResponse, error)
+	ListIPPools(context.Context, *v1.ListIPPoolsRequest) (*v1.ListIPPoolsResponse, error)
+	AddIPToPool(context.Context, *v1.AddIPToPoolRequest) (*v1.AddIPToPoolResponse, error)
+	RemoveIPFromPool(context.Context, *v1.RemoveIPFromPoolRequest) (*v1.RemoveIPFromPoolResponse, error)
 	// Warmup
-	CreateWarmupPlan(context.Context, *connect.Request[v1.CreateWarmupPlanRequest]) (*connect.Response[v1.CreateWarmupPlanResponse], error)
-	GetWarmupPlan(context.Context, *connect.Request[v1.GetWarmupPlanRequest]) (*connect.Response[v1.GetWarmupPlanResponse], error)
-	PauseWarmup(context.Context, *connect.Request[v1.PauseWarmupRequest]) (*connect.Response[v1.PauseWarmupResponse], error)
-	ResumeWarmup(context.Context, *connect.Request[v1.ResumeWarmupRequest]) (*connect.Response[v1.ResumeWarmupResponse], error)
+	CreateWarmupPlan(context.Context, *v1.CreateWarmupPlanRequest) (*v1.CreateWarmupPlanResponse, error)
+	GetWarmupPlan(context.Context, *v1.GetWarmupPlanRequest) (*v1.GetWarmupPlanResponse, error)
+	PauseWarmup(context.Context, *v1.PauseWarmupRequest) (*v1.PauseWarmupResponse, error)
+	ResumeWarmup(context.Context, *v1.ResumeWarmupRequest) (*v1.ResumeWarmupResponse, error)
 	// Policies
-	CreatePolicy(context.Context, *connect.Request[v1.CreatePolicyRequest]) (*connect.Response[v1.CreatePolicyResponse], error)
-	UpdatePolicy(context.Context, *connect.Request[v1.UpdatePolicyRequest]) (*connect.Response[v1.UpdatePolicyResponse], error)
-	ListPolicies(context.Context, *connect.Request[v1.ListPoliciesRequest]) (*connect.Response[v1.ListPoliciesResponse], error)
-	DeletePolicy(context.Context, *connect.Request[v1.DeletePolicyRequest]) (*connect.Response[v1.DeletePolicyResponse], error)
+	CreatePolicy(context.Context, *v1.CreatePolicyRequest) (*v1.CreatePolicyResponse, error)
+	UpdatePolicy(context.Context, *v1.UpdatePolicyRequest) (*v1.UpdatePolicyResponse, error)
+	ListPolicies(context.Context, *v1.ListPoliciesRequest) (*v1.ListPoliciesResponse, error)
+	DeletePolicy(context.Context, *v1.DeletePolicyRequest) (*v1.DeletePolicyResponse, error)
 	// Reputation
-	GetReputation(context.Context, *connect.Request[v1.GetReputationRequest]) (*connect.Response[v1.GetReputationResponse], error)
-	GetReputationHistory(context.Context, *connect.Request[v1.GetReputationHistoryRequest]) (*connect.Response[v1.GetReputationHistoryResponse], error)
+	GetReputation(context.Context, *v1.GetReputationRequest) (*v1.GetReputationResponse, error)
+	GetReputationHistory(context.Context, *v1.GetReputationHistoryRequest) (*v1.GetReputationHistoryResponse, error)
 	// MTA Nodes
-	RegisterNode(context.Context, *connect.Request[v1.RegisterNodeRequest]) (*connect.Response[v1.RegisterNodeResponse], error)
-	ListNodes(context.Context, *connect.Request[v1.ListNodesRequest]) (*connect.Response[v1.ListNodesResponse], error)
-	NodeHeartbeat(context.Context, *connect.Request[v1.NodeHeartbeatRequest]) (*connect.Response[v1.NodeHeartbeatResponse], error)
+	RegisterNode(context.Context, *v1.RegisterNodeRequest) (*v1.RegisterNodeResponse, error)
+	ListNodes(context.Context, *v1.ListNodesRequest) (*v1.ListNodesResponse, error)
+	NodeHeartbeat(context.Context, *v1.NodeHeartbeatRequest) (*v1.NodeHeartbeatResponse, error)
 	// Operations
-	PauseDomain(context.Context, *connect.Request[v1.PauseDomainRequest]) (*connect.Response[v1.PauseDomainResponse], error)
-	ResumeDomain(context.Context, *connect.Request[v1.ResumeDomainRequest]) (*connect.Response[v1.ResumeDomainResponse], error)
-	PausePool(context.Context, *connect.Request[v1.PausePoolRequest]) (*connect.Response[v1.PausePoolResponse], error)
-	ResumePool(context.Context, *connect.Request[v1.ResumePoolRequest]) (*connect.Response[v1.ResumePoolResponse], error)
+	PauseDomain(context.Context, *v1.PauseDomainRequest) (*v1.PauseDomainResponse, error)
+	ResumeDomain(context.Context, *v1.ResumeDomainRequest) (*v1.ResumeDomainResponse, error)
+	PausePool(context.Context, *v1.PausePoolRequest) (*v1.PausePoolResponse, error)
+	ResumePool(context.Context, *v1.ResumePoolRequest) (*v1.ResumePoolResponse, error)
 	// Suppression
-	CheckSuppression(context.Context, *connect.Request[v1.CheckSuppressionRequest]) (*connect.Response[v1.CheckSuppressionResponse], error)
+	CheckSuppression(context.Context, *v1.CheckSuppressionRequest) (*v1.CheckSuppressionResponse, error)
 	// Health
-	GetDomainHealth(context.Context, *connect.Request[v1.GetDomainHealthRequest]) (*connect.Response[v1.GetDomainHealthResponse], error)
-	GetSystemHealth(context.Context, *connect.Request[v1.GetSystemHealthRequest]) (*connect.Response[v1.GetSystemHealthResponse], error)
+	GetDomainHealth(context.Context, *v1.GetDomainHealthRequest) (*v1.GetDomainHealthResponse, error)
+	GetSystemHealth(context.Context, *v1.GetSystemHealthRequest) (*v1.GetSystemHealthResponse, error)
 }
 
 // NewDeliverabilityServiceClient constructs a client for the
-// deliverability.v1.DeliverabilityService service. By default, it uses the Connect protocol with
-// the binary Protobuf Codec, asks for gzipped responses, and sends uncompressed requests. To use
-// the gRPC or gRPC-Web protocols, supply the connect.WithGRPC() or connect.WithGRPCWeb() options.
-//
-// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
-// http://api.acme.com or https://acme.com/grpc).
-func NewDeliverabilityServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) DeliverabilityServiceClient {
-	baseURL = strings.TrimRight(baseURL, "/")
-	deliverabilityServiceMethods := v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods()
-	return &deliverabilityServiceClient{
-		createDomain: connect.NewClient[v1.CreateDomainRequest, v1.CreateDomainResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceCreateDomainProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("CreateDomain")),
-			connect.WithClientOptions(opts...),
-		),
-		getDomain: connect.NewClient[v1.GetDomainRequest, v1.GetDomainResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceGetDomainProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("GetDomain")),
-			connect.WithClientOptions(opts...),
-		),
-		listDomains: connect.NewClient[v1.ListDomainsRequest, v1.ListDomainsResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceListDomainsProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("ListDomains")),
-			connect.WithClientOptions(opts...),
-		),
-		verifyDomain: connect.NewClient[v1.VerifyDomainRequest, v1.VerifyDomainResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceVerifyDomainProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("VerifyDomain")),
-			connect.WithClientOptions(opts...),
-		),
-		deleteDomain: connect.NewClient[v1.DeleteDomainRequest, v1.DeleteDomainResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceDeleteDomainProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("DeleteDomain")),
-			connect.WithClientOptions(opts...),
-		),
-		rotateDKIM: connect.NewClient[v1.RotateDKIMRequest, v1.RotateDKIMResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceRotateDKIMProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("RotateDKIM")),
-			connect.WithClientOptions(opts...),
-		),
-		listDKIMKeys: connect.NewClient[v1.ListDKIMKeysRequest, v1.ListDKIMKeysResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceListDKIMKeysProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("ListDKIMKeys")),
-			connect.WithClientOptions(opts...),
-		),
-		createIPPool: connect.NewClient[v1.CreateIPPoolRequest, v1.CreateIPPoolResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceCreateIPPoolProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("CreateIPPool")),
-			connect.WithClientOptions(opts...),
-		),
-		getIPPool: connect.NewClient[v1.GetIPPoolRequest, v1.GetIPPoolResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceGetIPPoolProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("GetIPPool")),
-			connect.WithClientOptions(opts...),
-		),
-		listIPPools: connect.NewClient[v1.ListIPPoolsRequest, v1.ListIPPoolsResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceListIPPoolsProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("ListIPPools")),
-			connect.WithClientOptions(opts...),
-		),
-		addIPToPool: connect.NewClient[v1.AddIPToPoolRequest, v1.AddIPToPoolResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceAddIPToPoolProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("AddIPToPool")),
-			connect.WithClientOptions(opts...),
-		),
-		removeIPFromPool: connect.NewClient[v1.RemoveIPFromPoolRequest, v1.RemoveIPFromPoolResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceRemoveIPFromPoolProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("RemoveIPFromPool")),
-			connect.WithClientOptions(opts...),
-		),
-		createWarmupPlan: connect.NewClient[v1.CreateWarmupPlanRequest, v1.CreateWarmupPlanResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceCreateWarmupPlanProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("CreateWarmupPlan")),
-			connect.WithClientOptions(opts...),
-		),
-		getWarmupPlan: connect.NewClient[v1.GetWarmupPlanRequest, v1.GetWarmupPlanResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceGetWarmupPlanProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("GetWarmupPlan")),
-			connect.WithClientOptions(opts...),
-		),
-		pauseWarmup: connect.NewClient[v1.PauseWarmupRequest, v1.PauseWarmupResponse](
-			httpClient,
-			baseURL+DeliverabilityServicePauseWarmupProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("PauseWarmup")),
-			connect.WithClientOptions(opts...),
-		),
-		resumeWarmup: connect.NewClient[v1.ResumeWarmupRequest, v1.ResumeWarmupResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceResumeWarmupProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("ResumeWarmup")),
-			connect.WithClientOptions(opts...),
-		),
-		createPolicy: connect.NewClient[v1.CreatePolicyRequest, v1.CreatePolicyResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceCreatePolicyProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("CreatePolicy")),
-			connect.WithClientOptions(opts...),
-		),
-		updatePolicy: connect.NewClient[v1.UpdatePolicyRequest, v1.UpdatePolicyResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceUpdatePolicyProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("UpdatePolicy")),
-			connect.WithClientOptions(opts...),
-		),
-		listPolicies: connect.NewClient[v1.ListPoliciesRequest, v1.ListPoliciesResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceListPoliciesProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("ListPolicies")),
-			connect.WithClientOptions(opts...),
-		),
-		deletePolicy: connect.NewClient[v1.DeletePolicyRequest, v1.DeletePolicyResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceDeletePolicyProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("DeletePolicy")),
-			connect.WithClientOptions(opts...),
-		),
-		getReputation: connect.NewClient[v1.GetReputationRequest, v1.GetReputationResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceGetReputationProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("GetReputation")),
-			connect.WithClientOptions(opts...),
-		),
-		getReputationHistory: connect.NewClient[v1.GetReputationHistoryRequest, v1.GetReputationHistoryResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceGetReputationHistoryProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("GetReputationHistory")),
-			connect.WithClientOptions(opts...),
-		),
-		registerNode: connect.NewClient[v1.RegisterNodeRequest, v1.RegisterNodeResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceRegisterNodeProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("RegisterNode")),
-			connect.WithClientOptions(opts...),
-		),
-		listNodes: connect.NewClient[v1.ListNodesRequest, v1.ListNodesResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceListNodesProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("ListNodes")),
-			connect.WithClientOptions(opts...),
-		),
-		nodeHeartbeat: connect.NewClient[v1.NodeHeartbeatRequest, v1.NodeHeartbeatResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceNodeHeartbeatProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("NodeHeartbeat")),
-			connect.WithClientOptions(opts...),
-		),
-		pauseDomain: connect.NewClient[v1.PauseDomainRequest, v1.PauseDomainResponse](
-			httpClient,
-			baseURL+DeliverabilityServicePauseDomainProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("PauseDomain")),
-			connect.WithClientOptions(opts...),
-		),
-		resumeDomain: connect.NewClient[v1.ResumeDomainRequest, v1.ResumeDomainResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceResumeDomainProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("ResumeDomain")),
-			connect.WithClientOptions(opts...),
-		),
-		pausePool: connect.NewClient[v1.PausePoolRequest, v1.PausePoolResponse](
-			httpClient,
-			baseURL+DeliverabilityServicePausePoolProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("PausePool")),
-			connect.WithClientOptions(opts...),
-		),
-		resumePool: connect.NewClient[v1.ResumePoolRequest, v1.ResumePoolResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceResumePoolProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("ResumePool")),
-			connect.WithClientOptions(opts...),
-		),
-		checkSuppression: connect.NewClient[v1.CheckSuppressionRequest, v1.CheckSuppressionResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceCheckSuppressionProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("CheckSuppression")),
-			connect.WithClientOptions(opts...),
-		),
-		getDomainHealth: connect.NewClient[v1.GetDomainHealthRequest, v1.GetDomainHealthResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceGetDomainHealthProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("GetDomainHealth")),
-			connect.WithClientOptions(opts...),
-		),
-		getSystemHealth: connect.NewClient[v1.GetSystemHealthRequest, v1.GetSystemHealthResponse](
-			httpClient,
-			baseURL+DeliverabilityServiceGetSystemHealthProcedure,
-			connect.WithSchema(deliverabilityServiceMethods.ByName("GetSystemHealth")),
-			connect.WithClientOptions(opts...),
-		),
-	}
-}
-
-// deliverabilityServiceClient implements DeliverabilityServiceClient.
-type deliverabilityServiceClient struct {
-	createDomain         *connect.Client[v1.CreateDomainRequest, v1.CreateDomainResponse]
-	getDomain            *connect.Client[v1.GetDomainRequest, v1.GetDomainResponse]
-	listDomains          *connect.Client[v1.ListDomainsRequest, v1.ListDomainsResponse]
-	verifyDomain         *connect.Client[v1.VerifyDomainRequest, v1.VerifyDomainResponse]
-	deleteDomain         *connect.Client[v1.DeleteDomainRequest, v1.DeleteDomainResponse]
-	rotateDKIM           *connect.Client[v1.RotateDKIMRequest, v1.RotateDKIMResponse]
-	listDKIMKeys         *connect.Client[v1.ListDKIMKeysRequest, v1.ListDKIMKeysResponse]
-	createIPPool         *connect.Client[v1.CreateIPPoolRequest, v1.CreateIPPoolResponse]
-	getIPPool            *connect.Client[v1.GetIPPoolRequest, v1.GetIPPoolResponse]
-	listIPPools          *connect.Client[v1.ListIPPoolsRequest, v1.ListIPPoolsResponse]
-	addIPToPool          *connect.Client[v1.AddIPToPoolRequest, v1.AddIPToPoolResponse]
-	removeIPFromPool     *connect.Client[v1.RemoveIPFromPoolRequest, v1.RemoveIPFromPoolResponse]
-	createWarmupPlan     *connect.Client[v1.CreateWarmupPlanRequest, v1.CreateWarmupPlanResponse]
-	getWarmupPlan        *connect.Client[v1.GetWarmupPlanRequest, v1.GetWarmupPlanResponse]
-	pauseWarmup          *connect.Client[v1.PauseWarmupRequest, v1.PauseWarmupResponse]
-	resumeWarmup         *connect.Client[v1.ResumeWarmupRequest, v1.ResumeWarmupResponse]
-	createPolicy         *connect.Client[v1.CreatePolicyRequest, v1.CreatePolicyResponse]
-	updatePolicy         *connect.Client[v1.UpdatePolicyRequest, v1.UpdatePolicyResponse]
-	listPolicies         *connect.Client[v1.ListPoliciesRequest, v1.ListPoliciesResponse]
-	deletePolicy         *connect.Client[v1.DeletePolicyRequest, v1.DeletePolicyResponse]
-	getReputation        *connect.Client[v1.GetReputationRequest, v1.GetReputationResponse]
-	getReputationHistory *connect.Client[v1.GetReputationHistoryRequest, v1.GetReputationHistoryResponse]
-	registerNode         *connect.Client[v1.RegisterNodeRequest, v1.RegisterNodeResponse]
-	listNodes            *connect.Client[v1.ListNodesRequest, v1.ListNodesResponse]
-	nodeHeartbeat        *connect.Client[v1.NodeHeartbeatRequest, v1.NodeHeartbeatResponse]
-	pauseDomain          *connect.Client[v1.PauseDomainRequest, v1.PauseDomainResponse]
-	resumeDomain         *connect.Client[v1.ResumeDomainRequest, v1.ResumeDomainResponse]
-	pausePool            *connect.Client[v1.PausePoolRequest, v1.PausePoolResponse]
-	resumePool           *connect.Client[v1.ResumePoolRequest, v1.ResumePoolResponse]
-	checkSuppression     *connect.Client[v1.CheckSuppressionRequest, v1.CheckSuppressionResponse]
-	getDomainHealth      *connect.Client[v1.GetDomainHealthRequest, v1.GetDomainHealthResponse]
-	getSystemHealth      *connect.Client[v1.GetSystemHealthRequest, v1.GetSystemHealthResponse]
-}
-
-// CreateDomain calls deliverability.v1.DeliverabilityService.CreateDomain.
-func (c *deliverabilityServiceClient) CreateDomain(ctx context.Context, req *connect.Request[v1.CreateDomainRequest]) (*connect.Response[v1.CreateDomainResponse], error) {
-	return c.createDomain.CallUnary(ctx, req)
-}
-
-// GetDomain calls deliverability.v1.DeliverabilityService.GetDomain.
-func (c *deliverabilityServiceClient) GetDomain(ctx context.Context, req *connect.Request[v1.GetDomainRequest]) (*connect.Response[v1.GetDomainResponse], error) {
-	return c.getDomain.CallUnary(ctx, req)
-}
-
-// ListDomains calls deliverability.v1.DeliverabilityService.ListDomains.
-func (c *deliverabilityServiceClient) ListDomains(ctx context.Context, req *connect.Request[v1.ListDomainsRequest]) (*connect.Response[v1.ListDomainsResponse], error) {
-	return c.listDomains.CallUnary(ctx, req)
-}
-
-// VerifyDomain calls deliverability.v1.DeliverabilityService.VerifyDomain.
-func (c *deliverabilityServiceClient) VerifyDomain(ctx context.Context, req *connect.Request[v1.VerifyDomainRequest]) (*connect.Response[v1.VerifyDomainResponse], error) {
-	return c.verifyDomain.CallUnary(ctx, req)
-}
-
-// DeleteDomain calls deliverability.v1.DeliverabilityService.DeleteDomain.
-func (c *deliverabilityServiceClient) DeleteDomain(ctx context.Context, req *connect.Request[v1.DeleteDomainRequest]) (*connect.Response[v1.DeleteDomainResponse], error) {
-	return c.deleteDomain.CallUnary(ctx, req)
-}
-
-// RotateDKIM calls deliverability.v1.DeliverabilityService.RotateDKIM.
-func (c *deliverabilityServiceClient) RotateDKIM(ctx context.Context, req *connect.Request[v1.RotateDKIMRequest]) (*connect.Response[v1.RotateDKIMResponse], error) {
-	return c.rotateDKIM.CallUnary(ctx, req)
-}
-
-// ListDKIMKeys calls deliverability.v1.DeliverabilityService.ListDKIMKeys.
-func (c *deliverabilityServiceClient) ListDKIMKeys(ctx context.Context, req *connect.Request[v1.ListDKIMKeysRequest]) (*connect.Response[v1.ListDKIMKeysResponse], error) {
-	return c.listDKIMKeys.CallUnary(ctx, req)
-}
-
-// CreateIPPool calls deliverability.v1.DeliverabilityService.CreateIPPool.
-func (c *deliverabilityServiceClient) CreateIPPool(ctx context.Context, req *connect.Request[v1.CreateIPPoolRequest]) (*connect.Response[v1.CreateIPPoolResponse], error) {
-	return c.createIPPool.CallUnary(ctx, req)
-}
-
-// GetIPPool calls deliverability.v1.DeliverabilityService.GetIPPool.
-func (c *deliverabilityServiceClient) GetIPPool(ctx context.Context, req *connect.Request[v1.GetIPPoolRequest]) (*connect.Response[v1.GetIPPoolResponse], error) {
-	return c.getIPPool.CallUnary(ctx, req)
-}
-
-// ListIPPools calls deliverability.v1.DeliverabilityService.ListIPPools.
-func (c *deliverabilityServiceClient) ListIPPools(ctx context.Context, req *connect.Request[v1.ListIPPoolsRequest]) (*connect.Response[v1.ListIPPoolsResponse], error) {
-	return c.listIPPools.CallUnary(ctx, req)
-}
-
-// AddIPToPool calls deliverability.v1.DeliverabilityService.AddIPToPool.
-func (c *deliverabilityServiceClient) AddIPToPool(ctx context.Context, req *connect.Request[v1.AddIPToPoolRequest]) (*connect.Response[v1.AddIPToPoolResponse], error) {
-	return c.addIPToPool.CallUnary(ctx, req)
-}
-
-// RemoveIPFromPool calls deliverability.v1.DeliverabilityService.RemoveIPFromPool.
-func (c *deliverabilityServiceClient) RemoveIPFromPool(ctx context.Context, req *connect.Request[v1.RemoveIPFromPoolRequest]) (*connect.Response[v1.RemoveIPFromPoolResponse], error) {
-	return c.removeIPFromPool.CallUnary(ctx, req)
-}
-
-// CreateWarmupPlan calls deliverability.v1.DeliverabilityService.CreateWarmupPlan.
-func (c *deliverabilityServiceClient) CreateWarmupPlan(ctx context.Context, req *connect.Request[v1.CreateWarmupPlanRequest]) (*connect.Response[v1.CreateWarmupPlanResponse], error) {
-	return c.createWarmupPlan.CallUnary(ctx, req)
-}
-
-// GetWarmupPlan calls deliverability.v1.DeliverabilityService.GetWarmupPlan.
-func (c *deliverabilityServiceClient) GetWarmupPlan(ctx context.Context, req *connect.Request[v1.GetWarmupPlanRequest]) (*connect.Response[v1.GetWarmupPlanResponse], error) {
-	return c.getWarmupPlan.CallUnary(ctx, req)
-}
-
-// PauseWarmup calls deliverability.v1.DeliverabilityService.PauseWarmup.
-func (c *deliverabilityServiceClient) PauseWarmup(ctx context.Context, req *connect.Request[v1.PauseWarmupRequest]) (*connect.Response[v1.PauseWarmupResponse], error) {
-	return c.pauseWarmup.CallUnary(ctx, req)
-}
-
-// ResumeWarmup calls deliverability.v1.DeliverabilityService.ResumeWarmup.
-func (c *deliverabilityServiceClient) ResumeWarmup(ctx context.Context, req *connect.Request[v1.ResumeWarmupRequest]) (*connect.Response[v1.ResumeWarmupResponse], error) {
-	return c.resumeWarmup.CallUnary(ctx, req)
-}
-
-// CreatePolicy calls deliverability.v1.DeliverabilityService.CreatePolicy.
-func (c *deliverabilityServiceClient) CreatePolicy(ctx context.Context, req *connect.Request[v1.CreatePolicyRequest]) (*connect.Response[v1.CreatePolicyResponse], error) {
-	return c.createPolicy.CallUnary(ctx, req)
-}
-
-// UpdatePolicy calls deliverability.v1.DeliverabilityService.UpdatePolicy.
-func (c *deliverabilityServiceClient) UpdatePolicy(ctx context.Context, req *connect.Request[v1.UpdatePolicyRequest]) (*connect.Response[v1.UpdatePolicyResponse], error) {
-	return c.updatePolicy.CallUnary(ctx, req)
-}
-
-// ListPolicies calls deliverability.v1.DeliverabilityService.ListPolicies.
-func (c *deliverabilityServiceClient) ListPolicies(ctx context.Context, req *connect.Request[v1.ListPoliciesRequest]) (*connect.Response[v1.ListPoliciesResponse], error) {
-	return c.listPolicies.CallUnary(ctx, req)
-}
-
-// DeletePolicy calls deliverability.v1.DeliverabilityService.DeletePolicy.
-func (c *deliverabilityServiceClient) DeletePolicy(ctx context.Context, req *connect.Request[v1.DeletePolicyRequest]) (*connect.Response[v1.DeletePolicyResponse], error) {
-	return c.deletePolicy.CallUnary(ctx, req)
-}
-
-// GetReputation calls deliverability.v1.DeliverabilityService.GetReputation.
-func (c *deliverabilityServiceClient) GetReputation(ctx context.Context, req *connect.Request[v1.GetReputationRequest]) (*connect.Response[v1.GetReputationResponse], error) {
-	return c.getReputation.CallUnary(ctx, req)
-}
-
-// GetReputationHistory calls deliverability.v1.DeliverabilityService.GetReputationHistory.
-func (c *deliverabilityServiceClient) GetReputationHistory(ctx context.Context, req *connect.Request[v1.GetReputationHistoryRequest]) (*connect.Response[v1.GetReputationHistoryResponse], error) {
-	return c.getReputationHistory.CallUnary(ctx, req)
-}
-
-// RegisterNode calls deliverability.v1.DeliverabilityService.RegisterNode.
-func (c *deliverabilityServiceClient) RegisterNode(ctx context.Context, req *connect.Request[v1.RegisterNodeRequest]) (*connect.Response[v1.RegisterNodeResponse], error) {
-	return c.registerNode.CallUnary(ctx, req)
-}
-
-// ListNodes calls deliverability.v1.DeliverabilityService.ListNodes.
-func (c *deliverabilityServiceClient) ListNodes(ctx context.Context, req *connect.Request[v1.ListNodesRequest]) (*connect.Response[v1.ListNodesResponse], error) {
-	return c.listNodes.CallUnary(ctx, req)
-}
-
-// NodeHeartbeat calls deliverability.v1.DeliverabilityService.NodeHeartbeat.
-func (c *deliverabilityServiceClient) NodeHeartbeat(ctx context.Context, req *connect.Request[v1.NodeHeartbeatRequest]) (*connect.Response[v1.NodeHeartbeatResponse], error) {
-	return c.nodeHeartbeat.CallUnary(ctx, req)
-}
-
-// PauseDomain calls deliverability.v1.DeliverabilityService.PauseDomain.
-func (c *deliverabilityServiceClient) PauseDomain(ctx context.Context, req *connect.Request[v1.PauseDomainRequest]) (*connect.Response[v1.PauseDomainResponse], error) {
-	return c.pauseDomain.CallUnary(ctx, req)
-}
-
-// ResumeDomain calls deliverability.v1.DeliverabilityService.ResumeDomain.
-func (c *deliverabilityServiceClient) ResumeDomain(ctx context.Context, req *connect.Request[v1.ResumeDomainRequest]) (*connect.Response[v1.ResumeDomainResponse], error) {
-	return c.resumeDomain.CallUnary(ctx, req)
-}
-
-// PausePool calls deliverability.v1.DeliverabilityService.PausePool.
-func (c *deliverabilityServiceClient) PausePool(ctx context.Context, req *connect.Request[v1.PausePoolRequest]) (*connect.Response[v1.PausePoolResponse], error) {
-	return c.pausePool.CallUnary(ctx, req)
-}
-
-// ResumePool calls deliverability.v1.DeliverabilityService.ResumePool.
-func (c *deliverabilityServiceClient) ResumePool(ctx context.Context, req *connect.Request[v1.ResumePoolRequest]) (*connect.Response[v1.ResumePoolResponse], error) {
-	return c.resumePool.CallUnary(ctx, req)
-}
-
-// CheckSuppression calls deliverability.v1.DeliverabilityService.CheckSuppression.
-func (c *deliverabilityServiceClient) CheckSuppression(ctx context.Context, req *connect.Request[v1.CheckSuppressionRequest]) (*connect.Response[v1.CheckSuppressionResponse], error) {
-	return c.checkSuppression.CallUnary(ctx, req)
-}
-
-// GetDomainHealth calls deliverability.v1.DeliverabilityService.GetDomainHealth.
-func (c *deliverabilityServiceClient) GetDomainHealth(ctx context.Context, req *connect.Request[v1.GetDomainHealthRequest]) (*connect.Response[v1.GetDomainHealthResponse], error) {
-	return c.getDomainHealth.CallUnary(ctx, req)
-}
-
-// GetSystemHealth calls deliverability.v1.DeliverabilityService.GetSystemHealth.
-func (c *deliverabilityServiceClient) GetSystemHealth(ctx context.Context, req *connect.Request[v1.GetSystemHealthRequest]) (*connect.Response[v1.GetSystemHealthResponse], error) {
-	return c.getSystemHealth.CallUnary(ctx, req)
+// deliverability.v1.DeliverabilityService service. Multiple service clients may share a single
+// connect.Client.
+func NewDeliverabilityServiceClient(client *connect.Client) DeliverabilityServiceClient {
+	return &deliverabilityServiceClient{client: client}
 }
 
 // DeliverabilityServiceHandler is an implementation of the deliverability.v1.DeliverabilityService
 // service.
 type DeliverabilityServiceHandler interface {
 	// Domain Management
-	CreateDomain(context.Context, *connect.Request[v1.CreateDomainRequest]) (*connect.Response[v1.CreateDomainResponse], error)
-	GetDomain(context.Context, *connect.Request[v1.GetDomainRequest]) (*connect.Response[v1.GetDomainResponse], error)
-	ListDomains(context.Context, *connect.Request[v1.ListDomainsRequest]) (*connect.Response[v1.ListDomainsResponse], error)
-	VerifyDomain(context.Context, *connect.Request[v1.VerifyDomainRequest]) (*connect.Response[v1.VerifyDomainResponse], error)
-	DeleteDomain(context.Context, *connect.Request[v1.DeleteDomainRequest]) (*connect.Response[v1.DeleteDomainResponse], error)
+	CreateDomain(context.Context, *v1.CreateDomainRequest) (*v1.CreateDomainResponse, error)
+	GetDomain(context.Context, *v1.GetDomainRequest) (*v1.GetDomainResponse, error)
+	ListDomains(context.Context, *v1.ListDomainsRequest) (*v1.ListDomainsResponse, error)
+	VerifyDomain(context.Context, *v1.VerifyDomainRequest) (*v1.VerifyDomainResponse, error)
+	DeleteDomain(context.Context, *v1.DeleteDomainRequest) (*v1.DeleteDomainResponse, error)
 	// DKIM
-	RotateDKIM(context.Context, *connect.Request[v1.RotateDKIMRequest]) (*connect.Response[v1.RotateDKIMResponse], error)
-	ListDKIMKeys(context.Context, *connect.Request[v1.ListDKIMKeysRequest]) (*connect.Response[v1.ListDKIMKeysResponse], error)
+	RotateDKIM(context.Context, *v1.RotateDKIMRequest) (*v1.RotateDKIMResponse, error)
+	ListDKIMKeys(context.Context, *v1.ListDKIMKeysRequest) (*v1.ListDKIMKeysResponse, error)
 	// IP Pools
-	CreateIPPool(context.Context, *connect.Request[v1.CreateIPPoolRequest]) (*connect.Response[v1.CreateIPPoolResponse], error)
-	GetIPPool(context.Context, *connect.Request[v1.GetIPPoolRequest]) (*connect.Response[v1.GetIPPoolResponse], error)
-	ListIPPools(context.Context, *connect.Request[v1.ListIPPoolsRequest]) (*connect.Response[v1.ListIPPoolsResponse], error)
-	AddIPToPool(context.Context, *connect.Request[v1.AddIPToPoolRequest]) (*connect.Response[v1.AddIPToPoolResponse], error)
-	RemoveIPFromPool(context.Context, *connect.Request[v1.RemoveIPFromPoolRequest]) (*connect.Response[v1.RemoveIPFromPoolResponse], error)
+	CreateIPPool(context.Context, *v1.CreateIPPoolRequest) (*v1.CreateIPPoolResponse, error)
+	GetIPPool(context.Context, *v1.GetIPPoolRequest) (*v1.GetIPPoolResponse, error)
+	ListIPPools(context.Context, *v1.ListIPPoolsRequest) (*v1.ListIPPoolsResponse, error)
+	AddIPToPool(context.Context, *v1.AddIPToPoolRequest) (*v1.AddIPToPoolResponse, error)
+	RemoveIPFromPool(context.Context, *v1.RemoveIPFromPoolRequest) (*v1.RemoveIPFromPoolResponse, error)
 	// Warmup
-	CreateWarmupPlan(context.Context, *connect.Request[v1.CreateWarmupPlanRequest]) (*connect.Response[v1.CreateWarmupPlanResponse], error)
-	GetWarmupPlan(context.Context, *connect.Request[v1.GetWarmupPlanRequest]) (*connect.Response[v1.GetWarmupPlanResponse], error)
-	PauseWarmup(context.Context, *connect.Request[v1.PauseWarmupRequest]) (*connect.Response[v1.PauseWarmupResponse], error)
-	ResumeWarmup(context.Context, *connect.Request[v1.ResumeWarmupRequest]) (*connect.Response[v1.ResumeWarmupResponse], error)
+	CreateWarmupPlan(context.Context, *v1.CreateWarmupPlanRequest) (*v1.CreateWarmupPlanResponse, error)
+	GetWarmupPlan(context.Context, *v1.GetWarmupPlanRequest) (*v1.GetWarmupPlanResponse, error)
+	PauseWarmup(context.Context, *v1.PauseWarmupRequest) (*v1.PauseWarmupResponse, error)
+	ResumeWarmup(context.Context, *v1.ResumeWarmupRequest) (*v1.ResumeWarmupResponse, error)
 	// Policies
-	CreatePolicy(context.Context, *connect.Request[v1.CreatePolicyRequest]) (*connect.Response[v1.CreatePolicyResponse], error)
-	UpdatePolicy(context.Context, *connect.Request[v1.UpdatePolicyRequest]) (*connect.Response[v1.UpdatePolicyResponse], error)
-	ListPolicies(context.Context, *connect.Request[v1.ListPoliciesRequest]) (*connect.Response[v1.ListPoliciesResponse], error)
-	DeletePolicy(context.Context, *connect.Request[v1.DeletePolicyRequest]) (*connect.Response[v1.DeletePolicyResponse], error)
+	CreatePolicy(context.Context, *v1.CreatePolicyRequest) (*v1.CreatePolicyResponse, error)
+	UpdatePolicy(context.Context, *v1.UpdatePolicyRequest) (*v1.UpdatePolicyResponse, error)
+	ListPolicies(context.Context, *v1.ListPoliciesRequest) (*v1.ListPoliciesResponse, error)
+	DeletePolicy(context.Context, *v1.DeletePolicyRequest) (*v1.DeletePolicyResponse, error)
 	// Reputation
-	GetReputation(context.Context, *connect.Request[v1.GetReputationRequest]) (*connect.Response[v1.GetReputationResponse], error)
-	GetReputationHistory(context.Context, *connect.Request[v1.GetReputationHistoryRequest]) (*connect.Response[v1.GetReputationHistoryResponse], error)
+	GetReputation(context.Context, *v1.GetReputationRequest) (*v1.GetReputationResponse, error)
+	GetReputationHistory(context.Context, *v1.GetReputationHistoryRequest) (*v1.GetReputationHistoryResponse, error)
 	// MTA Nodes
-	RegisterNode(context.Context, *connect.Request[v1.RegisterNodeRequest]) (*connect.Response[v1.RegisterNodeResponse], error)
-	ListNodes(context.Context, *connect.Request[v1.ListNodesRequest]) (*connect.Response[v1.ListNodesResponse], error)
-	NodeHeartbeat(context.Context, *connect.Request[v1.NodeHeartbeatRequest]) (*connect.Response[v1.NodeHeartbeatResponse], error)
+	RegisterNode(context.Context, *v1.RegisterNodeRequest) (*v1.RegisterNodeResponse, error)
+	ListNodes(context.Context, *v1.ListNodesRequest) (*v1.ListNodesResponse, error)
+	NodeHeartbeat(context.Context, *v1.NodeHeartbeatRequest) (*v1.NodeHeartbeatResponse, error)
 	// Operations
-	PauseDomain(context.Context, *connect.Request[v1.PauseDomainRequest]) (*connect.Response[v1.PauseDomainResponse], error)
-	ResumeDomain(context.Context, *connect.Request[v1.ResumeDomainRequest]) (*connect.Response[v1.ResumeDomainResponse], error)
-	PausePool(context.Context, *connect.Request[v1.PausePoolRequest]) (*connect.Response[v1.PausePoolResponse], error)
-	ResumePool(context.Context, *connect.Request[v1.ResumePoolRequest]) (*connect.Response[v1.ResumePoolResponse], error)
+	PauseDomain(context.Context, *v1.PauseDomainRequest) (*v1.PauseDomainResponse, error)
+	ResumeDomain(context.Context, *v1.ResumeDomainRequest) (*v1.ResumeDomainResponse, error)
+	PausePool(context.Context, *v1.PausePoolRequest) (*v1.PausePoolResponse, error)
+	ResumePool(context.Context, *v1.ResumePoolRequest) (*v1.ResumePoolResponse, error)
 	// Suppression
-	CheckSuppression(context.Context, *connect.Request[v1.CheckSuppressionRequest]) (*connect.Response[v1.CheckSuppressionResponse], error)
+	CheckSuppression(context.Context, *v1.CheckSuppressionRequest) (*v1.CheckSuppressionResponse, error)
 	// Health
-	GetDomainHealth(context.Context, *connect.Request[v1.GetDomainHealthRequest]) (*connect.Response[v1.GetDomainHealthResponse], error)
-	GetSystemHealth(context.Context, *connect.Request[v1.GetSystemHealthRequest]) (*connect.Response[v1.GetSystemHealthResponse], error)
+	GetDomainHealth(context.Context, *v1.GetDomainHealthRequest) (*v1.GetDomainHealthResponse, error)
+	GetSystemHealth(context.Context, *v1.GetSystemHealthRequest) (*v1.GetSystemHealthResponse, error)
 }
 
-// NewDeliverabilityServiceHandler builds an HTTP handler from the service implementation. It
-// returns the path on which to mount the handler and the handler itself.
-//
-// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
-// and JSON codecs. They also support gzip compression.
-func NewDeliverabilityServiceHandler(svc DeliverabilityServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	deliverabilityServiceMethods := v1.File_deliverability_proto.Services().ByName("DeliverabilityService").Methods()
-	deliverabilityServiceCreateDomainHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceCreateDomainProcedure,
-		svc.CreateDomain,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("CreateDomain")),
-		connect.WithHandlerOptions(opts...),
+// RegisterDeliverabilityServiceHandler registers svc as the deliverability.v1.DeliverabilityService
+// implementation on server.
+func RegisterDeliverabilityServiceHandler(server *connect.Server, svc DeliverabilityServiceHandler) {
+	adapter := deliverabilityServiceHandler{svc: svc}
+	server.Register(
+		connect.Method{Spec: deliverabilityServiceCreateDomainSpec(), Handler: adapter.createDomain},
+		connect.Method{Spec: deliverabilityServiceGetDomainSpec(), Handler: adapter.getDomain},
+		connect.Method{Spec: deliverabilityServiceListDomainsSpec(), Handler: adapter.listDomains},
+		connect.Method{Spec: deliverabilityServiceVerifyDomainSpec(), Handler: adapter.verifyDomain},
+		connect.Method{Spec: deliverabilityServiceDeleteDomainSpec(), Handler: adapter.deleteDomain},
+		connect.Method{Spec: deliverabilityServiceRotateDKIMSpec(), Handler: adapter.rotateDKIM},
+		connect.Method{Spec: deliverabilityServiceListDKIMKeysSpec(), Handler: adapter.listDKIMKeys},
+		connect.Method{Spec: deliverabilityServiceCreateIPPoolSpec(), Handler: adapter.createIPPool},
+		connect.Method{Spec: deliverabilityServiceGetIPPoolSpec(), Handler: adapter.getIPPool},
+		connect.Method{Spec: deliverabilityServiceListIPPoolsSpec(), Handler: adapter.listIPPools},
+		connect.Method{Spec: deliverabilityServiceAddIPToPoolSpec(), Handler: adapter.addIPToPool},
+		connect.Method{Spec: deliverabilityServiceRemoveIPFromPoolSpec(), Handler: adapter.removeIPFromPool},
+		connect.Method{Spec: deliverabilityServiceCreateWarmupPlanSpec(), Handler: adapter.createWarmupPlan},
+		connect.Method{Spec: deliverabilityServiceGetWarmupPlanSpec(), Handler: adapter.getWarmupPlan},
+		connect.Method{Spec: deliverabilityServicePauseWarmupSpec(), Handler: adapter.pauseWarmup},
+		connect.Method{Spec: deliverabilityServiceResumeWarmupSpec(), Handler: adapter.resumeWarmup},
+		connect.Method{Spec: deliverabilityServiceCreatePolicySpec(), Handler: adapter.createPolicy},
+		connect.Method{Spec: deliverabilityServiceUpdatePolicySpec(), Handler: adapter.updatePolicy},
+		connect.Method{Spec: deliverabilityServiceListPoliciesSpec(), Handler: adapter.listPolicies},
+		connect.Method{Spec: deliverabilityServiceDeletePolicySpec(), Handler: adapter.deletePolicy},
+		connect.Method{Spec: deliverabilityServiceGetReputationSpec(), Handler: adapter.getReputation},
+		connect.Method{Spec: deliverabilityServiceGetReputationHistorySpec(), Handler: adapter.getReputationHistory},
+		connect.Method{Spec: deliverabilityServiceRegisterNodeSpec(), Handler: adapter.registerNode},
+		connect.Method{Spec: deliverabilityServiceListNodesSpec(), Handler: adapter.listNodes},
+		connect.Method{Spec: deliverabilityServiceNodeHeartbeatSpec(), Handler: adapter.nodeHeartbeat},
+		connect.Method{Spec: deliverabilityServicePauseDomainSpec(), Handler: adapter.pauseDomain},
+		connect.Method{Spec: deliverabilityServiceResumeDomainSpec(), Handler: adapter.resumeDomain},
+		connect.Method{Spec: deliverabilityServicePausePoolSpec(), Handler: adapter.pausePool},
+		connect.Method{Spec: deliverabilityServiceResumePoolSpec(), Handler: adapter.resumePool},
+		connect.Method{Spec: deliverabilityServiceCheckSuppressionSpec(), Handler: adapter.checkSuppression},
+		connect.Method{Spec: deliverabilityServiceGetDomainHealthSpec(), Handler: adapter.getDomainHealth},
+		connect.Method{Spec: deliverabilityServiceGetSystemHealthSpec(), Handler: adapter.getSystemHealth},
 	)
-	deliverabilityServiceGetDomainHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceGetDomainProcedure,
-		svc.GetDomain,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("GetDomain")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceListDomainsHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceListDomainsProcedure,
-		svc.ListDomains,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("ListDomains")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceVerifyDomainHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceVerifyDomainProcedure,
-		svc.VerifyDomain,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("VerifyDomain")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceDeleteDomainHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceDeleteDomainProcedure,
-		svc.DeleteDomain,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("DeleteDomain")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceRotateDKIMHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceRotateDKIMProcedure,
-		svc.RotateDKIM,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("RotateDKIM")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceListDKIMKeysHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceListDKIMKeysProcedure,
-		svc.ListDKIMKeys,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("ListDKIMKeys")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceCreateIPPoolHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceCreateIPPoolProcedure,
-		svc.CreateIPPool,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("CreateIPPool")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceGetIPPoolHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceGetIPPoolProcedure,
-		svc.GetIPPool,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("GetIPPool")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceListIPPoolsHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceListIPPoolsProcedure,
-		svc.ListIPPools,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("ListIPPools")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceAddIPToPoolHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceAddIPToPoolProcedure,
-		svc.AddIPToPool,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("AddIPToPool")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceRemoveIPFromPoolHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceRemoveIPFromPoolProcedure,
-		svc.RemoveIPFromPool,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("RemoveIPFromPool")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceCreateWarmupPlanHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceCreateWarmupPlanProcedure,
-		svc.CreateWarmupPlan,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("CreateWarmupPlan")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceGetWarmupPlanHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceGetWarmupPlanProcedure,
-		svc.GetWarmupPlan,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("GetWarmupPlan")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServicePauseWarmupHandler := connect.NewUnaryHandler(
-		DeliverabilityServicePauseWarmupProcedure,
-		svc.PauseWarmup,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("PauseWarmup")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceResumeWarmupHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceResumeWarmupProcedure,
-		svc.ResumeWarmup,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("ResumeWarmup")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceCreatePolicyHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceCreatePolicyProcedure,
-		svc.CreatePolicy,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("CreatePolicy")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceUpdatePolicyHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceUpdatePolicyProcedure,
-		svc.UpdatePolicy,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("UpdatePolicy")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceListPoliciesHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceListPoliciesProcedure,
-		svc.ListPolicies,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("ListPolicies")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceDeletePolicyHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceDeletePolicyProcedure,
-		svc.DeletePolicy,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("DeletePolicy")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceGetReputationHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceGetReputationProcedure,
-		svc.GetReputation,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("GetReputation")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceGetReputationHistoryHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceGetReputationHistoryProcedure,
-		svc.GetReputationHistory,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("GetReputationHistory")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceRegisterNodeHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceRegisterNodeProcedure,
-		svc.RegisterNode,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("RegisterNode")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceListNodesHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceListNodesProcedure,
-		svc.ListNodes,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("ListNodes")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceNodeHeartbeatHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceNodeHeartbeatProcedure,
-		svc.NodeHeartbeat,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("NodeHeartbeat")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServicePauseDomainHandler := connect.NewUnaryHandler(
-		DeliverabilityServicePauseDomainProcedure,
-		svc.PauseDomain,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("PauseDomain")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceResumeDomainHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceResumeDomainProcedure,
-		svc.ResumeDomain,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("ResumeDomain")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServicePausePoolHandler := connect.NewUnaryHandler(
-		DeliverabilityServicePausePoolProcedure,
-		svc.PausePool,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("PausePool")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceResumePoolHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceResumePoolProcedure,
-		svc.ResumePool,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("ResumePool")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceCheckSuppressionHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceCheckSuppressionProcedure,
-		svc.CheckSuppression,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("CheckSuppression")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceGetDomainHealthHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceGetDomainHealthProcedure,
-		svc.GetDomainHealth,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("GetDomainHealth")),
-		connect.WithHandlerOptions(opts...),
-	)
-	deliverabilityServiceGetSystemHealthHandler := connect.NewUnaryHandler(
-		DeliverabilityServiceGetSystemHealthProcedure,
-		svc.GetSystemHealth,
-		connect.WithSchema(deliverabilityServiceMethods.ByName("GetSystemHealth")),
-		connect.WithHandlerOptions(opts...),
-	)
-	return "/deliverability.v1.DeliverabilityService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case DeliverabilityServiceCreateDomainProcedure:
-			deliverabilityServiceCreateDomainHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceGetDomainProcedure:
-			deliverabilityServiceGetDomainHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceListDomainsProcedure:
-			deliverabilityServiceListDomainsHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceVerifyDomainProcedure:
-			deliverabilityServiceVerifyDomainHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceDeleteDomainProcedure:
-			deliverabilityServiceDeleteDomainHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceRotateDKIMProcedure:
-			deliverabilityServiceRotateDKIMHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceListDKIMKeysProcedure:
-			deliverabilityServiceListDKIMKeysHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceCreateIPPoolProcedure:
-			deliverabilityServiceCreateIPPoolHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceGetIPPoolProcedure:
-			deliverabilityServiceGetIPPoolHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceListIPPoolsProcedure:
-			deliverabilityServiceListIPPoolsHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceAddIPToPoolProcedure:
-			deliverabilityServiceAddIPToPoolHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceRemoveIPFromPoolProcedure:
-			deliverabilityServiceRemoveIPFromPoolHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceCreateWarmupPlanProcedure:
-			deliverabilityServiceCreateWarmupPlanHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceGetWarmupPlanProcedure:
-			deliverabilityServiceGetWarmupPlanHandler.ServeHTTP(w, r)
-		case DeliverabilityServicePauseWarmupProcedure:
-			deliverabilityServicePauseWarmupHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceResumeWarmupProcedure:
-			deliverabilityServiceResumeWarmupHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceCreatePolicyProcedure:
-			deliverabilityServiceCreatePolicyHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceUpdatePolicyProcedure:
-			deliverabilityServiceUpdatePolicyHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceListPoliciesProcedure:
-			deliverabilityServiceListPoliciesHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceDeletePolicyProcedure:
-			deliverabilityServiceDeletePolicyHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceGetReputationProcedure:
-			deliverabilityServiceGetReputationHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceGetReputationHistoryProcedure:
-			deliverabilityServiceGetReputationHistoryHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceRegisterNodeProcedure:
-			deliverabilityServiceRegisterNodeHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceListNodesProcedure:
-			deliverabilityServiceListNodesHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceNodeHeartbeatProcedure:
-			deliverabilityServiceNodeHeartbeatHandler.ServeHTTP(w, r)
-		case DeliverabilityServicePauseDomainProcedure:
-			deliverabilityServicePauseDomainHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceResumeDomainProcedure:
-			deliverabilityServiceResumeDomainHandler.ServeHTTP(w, r)
-		case DeliverabilityServicePausePoolProcedure:
-			deliverabilityServicePausePoolHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceResumePoolProcedure:
-			deliverabilityServiceResumePoolHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceCheckSuppressionProcedure:
-			deliverabilityServiceCheckSuppressionHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceGetDomainHealthProcedure:
-			deliverabilityServiceGetDomainHealthHandler.ServeHTTP(w, r)
-		case DeliverabilityServiceGetSystemHealthProcedure:
-			deliverabilityServiceGetSystemHealthHandler.ServeHTTP(w, r)
-		default:
-			http.NotFound(w, r)
-		}
-	})
 }
 
 // UnimplementedDeliverabilityServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedDeliverabilityServiceHandler struct{}
 
-func (UnimplementedDeliverabilityServiceHandler) CreateDomain(context.Context, *connect.Request[v1.CreateDomainRequest]) (*connect.Response[v1.CreateDomainResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.CreateDomain is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) CreateDomain(context.Context, *v1.CreateDomainRequest) (*v1.CreateDomainResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.CreateDomain is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) GetDomain(context.Context, *connect.Request[v1.GetDomainRequest]) (*connect.Response[v1.GetDomainResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.GetDomain is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) GetDomain(context.Context, *v1.GetDomainRequest) (*v1.GetDomainResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.GetDomain is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) ListDomains(context.Context, *connect.Request[v1.ListDomainsRequest]) (*connect.Response[v1.ListDomainsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.ListDomains is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) ListDomains(context.Context, *v1.ListDomainsRequest) (*v1.ListDomainsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.ListDomains is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) VerifyDomain(context.Context, *connect.Request[v1.VerifyDomainRequest]) (*connect.Response[v1.VerifyDomainResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.VerifyDomain is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) VerifyDomain(context.Context, *v1.VerifyDomainRequest) (*v1.VerifyDomainResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.VerifyDomain is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) DeleteDomain(context.Context, *connect.Request[v1.DeleteDomainRequest]) (*connect.Response[v1.DeleteDomainResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.DeleteDomain is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) DeleteDomain(context.Context, *v1.DeleteDomainRequest) (*v1.DeleteDomainResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.DeleteDomain is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) RotateDKIM(context.Context, *connect.Request[v1.RotateDKIMRequest]) (*connect.Response[v1.RotateDKIMResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.RotateDKIM is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) RotateDKIM(context.Context, *v1.RotateDKIMRequest) (*v1.RotateDKIMResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.RotateDKIM is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) ListDKIMKeys(context.Context, *connect.Request[v1.ListDKIMKeysRequest]) (*connect.Response[v1.ListDKIMKeysResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.ListDKIMKeys is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) ListDKIMKeys(context.Context, *v1.ListDKIMKeysRequest) (*v1.ListDKIMKeysResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.ListDKIMKeys is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) CreateIPPool(context.Context, *connect.Request[v1.CreateIPPoolRequest]) (*connect.Response[v1.CreateIPPoolResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.CreateIPPool is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) CreateIPPool(context.Context, *v1.CreateIPPoolRequest) (*v1.CreateIPPoolResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.CreateIPPool is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) GetIPPool(context.Context, *connect.Request[v1.GetIPPoolRequest]) (*connect.Response[v1.GetIPPoolResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.GetIPPool is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) GetIPPool(context.Context, *v1.GetIPPoolRequest) (*v1.GetIPPoolResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.GetIPPool is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) ListIPPools(context.Context, *connect.Request[v1.ListIPPoolsRequest]) (*connect.Response[v1.ListIPPoolsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.ListIPPools is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) ListIPPools(context.Context, *v1.ListIPPoolsRequest) (*v1.ListIPPoolsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.ListIPPools is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) AddIPToPool(context.Context, *connect.Request[v1.AddIPToPoolRequest]) (*connect.Response[v1.AddIPToPoolResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.AddIPToPool is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) AddIPToPool(context.Context, *v1.AddIPToPoolRequest) (*v1.AddIPToPoolResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.AddIPToPool is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) RemoveIPFromPool(context.Context, *connect.Request[v1.RemoveIPFromPoolRequest]) (*connect.Response[v1.RemoveIPFromPoolResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.RemoveIPFromPool is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) RemoveIPFromPool(context.Context, *v1.RemoveIPFromPoolRequest) (*v1.RemoveIPFromPoolResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.RemoveIPFromPool is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) CreateWarmupPlan(context.Context, *connect.Request[v1.CreateWarmupPlanRequest]) (*connect.Response[v1.CreateWarmupPlanResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.CreateWarmupPlan is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) CreateWarmupPlan(context.Context, *v1.CreateWarmupPlanRequest) (*v1.CreateWarmupPlanResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.CreateWarmupPlan is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) GetWarmupPlan(context.Context, *connect.Request[v1.GetWarmupPlanRequest]) (*connect.Response[v1.GetWarmupPlanResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.GetWarmupPlan is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) GetWarmupPlan(context.Context, *v1.GetWarmupPlanRequest) (*v1.GetWarmupPlanResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.GetWarmupPlan is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) PauseWarmup(context.Context, *connect.Request[v1.PauseWarmupRequest]) (*connect.Response[v1.PauseWarmupResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.PauseWarmup is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) PauseWarmup(context.Context, *v1.PauseWarmupRequest) (*v1.PauseWarmupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.PauseWarmup is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) ResumeWarmup(context.Context, *connect.Request[v1.ResumeWarmupRequest]) (*connect.Response[v1.ResumeWarmupResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.ResumeWarmup is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) ResumeWarmup(context.Context, *v1.ResumeWarmupRequest) (*v1.ResumeWarmupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.ResumeWarmup is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) CreatePolicy(context.Context, *connect.Request[v1.CreatePolicyRequest]) (*connect.Response[v1.CreatePolicyResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.CreatePolicy is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) CreatePolicy(context.Context, *v1.CreatePolicyRequest) (*v1.CreatePolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.CreatePolicy is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) UpdatePolicy(context.Context, *connect.Request[v1.UpdatePolicyRequest]) (*connect.Response[v1.UpdatePolicyResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.UpdatePolicy is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) UpdatePolicy(context.Context, *v1.UpdatePolicyRequest) (*v1.UpdatePolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.UpdatePolicy is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) ListPolicies(context.Context, *connect.Request[v1.ListPoliciesRequest]) (*connect.Response[v1.ListPoliciesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.ListPolicies is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) ListPolicies(context.Context, *v1.ListPoliciesRequest) (*v1.ListPoliciesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.ListPolicies is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) DeletePolicy(context.Context, *connect.Request[v1.DeletePolicyRequest]) (*connect.Response[v1.DeletePolicyResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.DeletePolicy is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) DeletePolicy(context.Context, *v1.DeletePolicyRequest) (*v1.DeletePolicyResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.DeletePolicy is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) GetReputation(context.Context, *connect.Request[v1.GetReputationRequest]) (*connect.Response[v1.GetReputationResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.GetReputation is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) GetReputation(context.Context, *v1.GetReputationRequest) (*v1.GetReputationResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.GetReputation is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) GetReputationHistory(context.Context, *connect.Request[v1.GetReputationHistoryRequest]) (*connect.Response[v1.GetReputationHistoryResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.GetReputationHistory is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) GetReputationHistory(context.Context, *v1.GetReputationHistoryRequest) (*v1.GetReputationHistoryResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.GetReputationHistory is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) RegisterNode(context.Context, *connect.Request[v1.RegisterNodeRequest]) (*connect.Response[v1.RegisterNodeResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.RegisterNode is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) RegisterNode(context.Context, *v1.RegisterNodeRequest) (*v1.RegisterNodeResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.RegisterNode is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) ListNodes(context.Context, *connect.Request[v1.ListNodesRequest]) (*connect.Response[v1.ListNodesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.ListNodes is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) ListNodes(context.Context, *v1.ListNodesRequest) (*v1.ListNodesResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.ListNodes is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) NodeHeartbeat(context.Context, *connect.Request[v1.NodeHeartbeatRequest]) (*connect.Response[v1.NodeHeartbeatResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.NodeHeartbeat is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) NodeHeartbeat(context.Context, *v1.NodeHeartbeatRequest) (*v1.NodeHeartbeatResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.NodeHeartbeat is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) PauseDomain(context.Context, *connect.Request[v1.PauseDomainRequest]) (*connect.Response[v1.PauseDomainResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.PauseDomain is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) PauseDomain(context.Context, *v1.PauseDomainRequest) (*v1.PauseDomainResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.PauseDomain is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) ResumeDomain(context.Context, *connect.Request[v1.ResumeDomainRequest]) (*connect.Response[v1.ResumeDomainResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.ResumeDomain is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) ResumeDomain(context.Context, *v1.ResumeDomainRequest) (*v1.ResumeDomainResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.ResumeDomain is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) PausePool(context.Context, *connect.Request[v1.PausePoolRequest]) (*connect.Response[v1.PausePoolResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.PausePool is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) PausePool(context.Context, *v1.PausePoolRequest) (*v1.PausePoolResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.PausePool is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) ResumePool(context.Context, *connect.Request[v1.ResumePoolRequest]) (*connect.Response[v1.ResumePoolResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.ResumePool is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) ResumePool(context.Context, *v1.ResumePoolRequest) (*v1.ResumePoolResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.ResumePool is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) CheckSuppression(context.Context, *connect.Request[v1.CheckSuppressionRequest]) (*connect.Response[v1.CheckSuppressionResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.CheckSuppression is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) CheckSuppression(context.Context, *v1.CheckSuppressionRequest) (*v1.CheckSuppressionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.CheckSuppression is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) GetDomainHealth(context.Context, *connect.Request[v1.GetDomainHealthRequest]) (*connect.Response[v1.GetDomainHealthResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.GetDomainHealth is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) GetDomainHealth(context.Context, *v1.GetDomainHealthRequest) (*v1.GetDomainHealthResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.GetDomainHealth is not implemented")
 }
 
-func (UnimplementedDeliverabilityServiceHandler) GetSystemHealth(context.Context, *connect.Request[v1.GetSystemHealthRequest]) (*connect.Response[v1.GetSystemHealthResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.DeliverabilityService.GetSystemHealth is not implemented"))
+func (UnimplementedDeliverabilityServiceHandler) GetSystemHealth(context.Context, *v1.GetSystemHealthRequest) (*v1.GetSystemHealthResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.DeliverabilityService.GetSystemHealth is not implemented")
 }
+
+type deliverabilityServiceClient struct {
+	client *connect.Client
+}
+
+func (c *deliverabilityServiceClient) CreateDomain(ctx context.Context, req *v1.CreateDomainRequest) (*v1.CreateDomainResponse, error) {
+	var res v1.CreateDomainResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceCreateDomainSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) GetDomain(ctx context.Context, req *v1.GetDomainRequest) (*v1.GetDomainResponse, error) {
+	var res v1.GetDomainResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceGetDomainSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) ListDomains(ctx context.Context, req *v1.ListDomainsRequest) (*v1.ListDomainsResponse, error) {
+	var res v1.ListDomainsResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceListDomainsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) VerifyDomain(ctx context.Context, req *v1.VerifyDomainRequest) (*v1.VerifyDomainResponse, error) {
+	var res v1.VerifyDomainResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceVerifyDomainSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) DeleteDomain(ctx context.Context, req *v1.DeleteDomainRequest) (*v1.DeleteDomainResponse, error) {
+	var res v1.DeleteDomainResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceDeleteDomainSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) RotateDKIM(ctx context.Context, req *v1.RotateDKIMRequest) (*v1.RotateDKIMResponse, error) {
+	var res v1.RotateDKIMResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceRotateDKIMSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) ListDKIMKeys(ctx context.Context, req *v1.ListDKIMKeysRequest) (*v1.ListDKIMKeysResponse, error) {
+	var res v1.ListDKIMKeysResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceListDKIMKeysSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) CreateIPPool(ctx context.Context, req *v1.CreateIPPoolRequest) (*v1.CreateIPPoolResponse, error) {
+	var res v1.CreateIPPoolResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceCreateIPPoolSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) GetIPPool(ctx context.Context, req *v1.GetIPPoolRequest) (*v1.GetIPPoolResponse, error) {
+	var res v1.GetIPPoolResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceGetIPPoolSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) ListIPPools(ctx context.Context, req *v1.ListIPPoolsRequest) (*v1.ListIPPoolsResponse, error) {
+	var res v1.ListIPPoolsResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceListIPPoolsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) AddIPToPool(ctx context.Context, req *v1.AddIPToPoolRequest) (*v1.AddIPToPoolResponse, error) {
+	var res v1.AddIPToPoolResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceAddIPToPoolSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) RemoveIPFromPool(ctx context.Context, req *v1.RemoveIPFromPoolRequest) (*v1.RemoveIPFromPoolResponse, error) {
+	var res v1.RemoveIPFromPoolResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceRemoveIPFromPoolSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) CreateWarmupPlan(ctx context.Context, req *v1.CreateWarmupPlanRequest) (*v1.CreateWarmupPlanResponse, error) {
+	var res v1.CreateWarmupPlanResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceCreateWarmupPlanSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) GetWarmupPlan(ctx context.Context, req *v1.GetWarmupPlanRequest) (*v1.GetWarmupPlanResponse, error) {
+	var res v1.GetWarmupPlanResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceGetWarmupPlanSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) PauseWarmup(ctx context.Context, req *v1.PauseWarmupRequest) (*v1.PauseWarmupResponse, error) {
+	var res v1.PauseWarmupResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServicePauseWarmupSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) ResumeWarmup(ctx context.Context, req *v1.ResumeWarmupRequest) (*v1.ResumeWarmupResponse, error) {
+	var res v1.ResumeWarmupResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceResumeWarmupSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) CreatePolicy(ctx context.Context, req *v1.CreatePolicyRequest) (*v1.CreatePolicyResponse, error) {
+	var res v1.CreatePolicyResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceCreatePolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) UpdatePolicy(ctx context.Context, req *v1.UpdatePolicyRequest) (*v1.UpdatePolicyResponse, error) {
+	var res v1.UpdatePolicyResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceUpdatePolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) ListPolicies(ctx context.Context, req *v1.ListPoliciesRequest) (*v1.ListPoliciesResponse, error) {
+	var res v1.ListPoliciesResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceListPoliciesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) DeletePolicy(ctx context.Context, req *v1.DeletePolicyRequest) (*v1.DeletePolicyResponse, error) {
+	var res v1.DeletePolicyResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceDeletePolicySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) GetReputation(ctx context.Context, req *v1.GetReputationRequest) (*v1.GetReputationResponse, error) {
+	var res v1.GetReputationResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceGetReputationSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) GetReputationHistory(ctx context.Context, req *v1.GetReputationHistoryRequest) (*v1.GetReputationHistoryResponse, error) {
+	var res v1.GetReputationHistoryResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceGetReputationHistorySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) RegisterNode(ctx context.Context, req *v1.RegisterNodeRequest) (*v1.RegisterNodeResponse, error) {
+	var res v1.RegisterNodeResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceRegisterNodeSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) ListNodes(ctx context.Context, req *v1.ListNodesRequest) (*v1.ListNodesResponse, error) {
+	var res v1.ListNodesResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceListNodesSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) NodeHeartbeat(ctx context.Context, req *v1.NodeHeartbeatRequest) (*v1.NodeHeartbeatResponse, error) {
+	var res v1.NodeHeartbeatResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceNodeHeartbeatSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) PauseDomain(ctx context.Context, req *v1.PauseDomainRequest) (*v1.PauseDomainResponse, error) {
+	var res v1.PauseDomainResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServicePauseDomainSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) ResumeDomain(ctx context.Context, req *v1.ResumeDomainRequest) (*v1.ResumeDomainResponse, error) {
+	var res v1.ResumeDomainResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceResumeDomainSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) PausePool(ctx context.Context, req *v1.PausePoolRequest) (*v1.PausePoolResponse, error) {
+	var res v1.PausePoolResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServicePausePoolSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) ResumePool(ctx context.Context, req *v1.ResumePoolRequest) (*v1.ResumePoolResponse, error) {
+	var res v1.ResumePoolResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceResumePoolSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) CheckSuppression(ctx context.Context, req *v1.CheckSuppressionRequest) (*v1.CheckSuppressionResponse, error) {
+	var res v1.CheckSuppressionResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceCheckSuppressionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) GetDomainHealth(ctx context.Context, req *v1.GetDomainHealthRequest) (*v1.GetDomainHealthResponse, error) {
+	var res v1.GetDomainHealthResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceGetDomainHealthSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *deliverabilityServiceClient) GetSystemHealth(ctx context.Context, req *v1.GetSystemHealthRequest) (*v1.GetSystemHealthResponse, error) {
+	var res v1.GetSystemHealthResponse
+	if err := c.client.CallUnary(ctx, deliverabilityServiceGetSystemHealthSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+type deliverabilityServiceHandler struct{ svc DeliverabilityServiceHandler }
+
+func (h deliverabilityServiceHandler) createDomain(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateDomainRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateDomain(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) getDomain(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetDomainRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetDomain(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) listDomains(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListDomainsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListDomains(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) verifyDomain(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.VerifyDomainRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.VerifyDomain(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) deleteDomain(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteDomainRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteDomain(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) rotateDKIM(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RotateDKIMRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RotateDKIM(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) listDKIMKeys(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListDKIMKeysRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListDKIMKeys(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) createIPPool(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateIPPoolRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateIPPool(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) getIPPool(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetIPPoolRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetIPPool(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) listIPPools(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListIPPoolsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListIPPools(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) addIPToPool(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AddIPToPoolRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AddIPToPool(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) removeIPFromPool(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RemoveIPFromPoolRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RemoveIPFromPool(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) createWarmupPlan(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateWarmupPlanRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateWarmupPlan(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) getWarmupPlan(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetWarmupPlanRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetWarmupPlan(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) pauseWarmup(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PauseWarmupRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PauseWarmup(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) resumeWarmup(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ResumeWarmupRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ResumeWarmup(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) createPolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreatePolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreatePolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) updatePolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdatePolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdatePolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) listPolicies(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListPoliciesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListPolicies(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) deletePolicy(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeletePolicyRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeletePolicy(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) getReputation(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetReputationRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetReputation(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) getReputationHistory(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetReputationHistoryRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetReputationHistory(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) registerNode(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.RegisterNodeRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.RegisterNode(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) listNodes(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListNodesRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListNodes(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) nodeHeartbeat(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.NodeHeartbeatRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.NodeHeartbeat(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) pauseDomain(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PauseDomainRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PauseDomain(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) resumeDomain(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ResumeDomainRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ResumeDomain(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) pausePool(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PausePoolRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PausePool(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) resumePool(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ResumePoolRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ResumePool(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) checkSuppression(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CheckSuppressionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CheckSuppression(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) getDomainHealth(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetDomainHealthRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetDomainHealth(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h deliverabilityServiceHandler) getSystemHealth(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetSystemHealthRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetSystemHealth(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+var (
+	agentServicePolicyCheckSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("AgentService").Methods().ByName("PolicyCheck"),
+			Procedure:  AgentServicePolicyCheckProcedure,
+		}
+	})
+	agentServiceReportDeliverySpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("AgentService").Methods().ByName("ReportDelivery"),
+			Procedure:  AgentServiceReportDeliveryProcedure,
+		}
+	})
+	agentServiceGetRoutingSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("AgentService").Methods().ByName("GetRouting"),
+			Procedure:  AgentServiceGetRoutingProcedure,
+		}
+	})
+	agentServiceHeartbeatSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_deliverability_proto.Services().ByName("AgentService").Methods().ByName("Heartbeat"),
+			Procedure:  AgentServiceHeartbeatProcedure,
+		}
+	})
+)
 
 // AgentServiceClient is a client for the deliverability.v1.AgentService service.
 type AgentServiceClient interface {
-	PolicyCheck(context.Context, *connect.Request[v1.PolicyCheckRequest]) (*connect.Response[v1.PolicyCheckResponse], error)
-	ReportDelivery(context.Context, *connect.Request[v1.ReportDeliveryRequest]) (*connect.Response[v1.ReportDeliveryResponse], error)
-	GetRouting(context.Context, *connect.Request[v1.GetRoutingRequest]) (*connect.Response[v1.GetRoutingResponse], error)
-	Heartbeat(context.Context, *connect.Request[v1.NodeHeartbeatRequest]) (*connect.Response[v1.NodeHeartbeatResponse], error)
+	PolicyCheck(context.Context, *v1.PolicyCheckRequest) (*v1.PolicyCheckResponse, error)
+	ReportDelivery(context.Context, *v1.ReportDeliveryRequest) (*v1.ReportDeliveryResponse, error)
+	GetRouting(context.Context, *v1.GetRoutingRequest) (*v1.GetRoutingResponse, error)
+	Heartbeat(context.Context, *v1.NodeHeartbeatRequest) (*v1.NodeHeartbeatResponse, error)
 }
 
-// NewAgentServiceClient constructs a client for the deliverability.v1.AgentService service. By
-// default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses,
-// and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
-// connect.WithGRPC() or connect.WithGRPCWeb() options.
-//
-// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
-// http://api.acme.com or https://acme.com/grpc).
-func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) AgentServiceClient {
-	baseURL = strings.TrimRight(baseURL, "/")
-	agentServiceMethods := v1.File_deliverability_proto.Services().ByName("AgentService").Methods()
-	return &agentServiceClient{
-		policyCheck: connect.NewClient[v1.PolicyCheckRequest, v1.PolicyCheckResponse](
-			httpClient,
-			baseURL+AgentServicePolicyCheckProcedure,
-			connect.WithSchema(agentServiceMethods.ByName("PolicyCheck")),
-			connect.WithClientOptions(opts...),
-		),
-		reportDelivery: connect.NewClient[v1.ReportDeliveryRequest, v1.ReportDeliveryResponse](
-			httpClient,
-			baseURL+AgentServiceReportDeliveryProcedure,
-			connect.WithSchema(agentServiceMethods.ByName("ReportDelivery")),
-			connect.WithClientOptions(opts...),
-		),
-		getRouting: connect.NewClient[v1.GetRoutingRequest, v1.GetRoutingResponse](
-			httpClient,
-			baseURL+AgentServiceGetRoutingProcedure,
-			connect.WithSchema(agentServiceMethods.ByName("GetRouting")),
-			connect.WithClientOptions(opts...),
-		),
-		heartbeat: connect.NewClient[v1.NodeHeartbeatRequest, v1.NodeHeartbeatResponse](
-			httpClient,
-			baseURL+AgentServiceHeartbeatProcedure,
-			connect.WithSchema(agentServiceMethods.ByName("Heartbeat")),
-			connect.WithClientOptions(opts...),
-		),
-	}
-}
-
-// agentServiceClient implements AgentServiceClient.
-type agentServiceClient struct {
-	policyCheck    *connect.Client[v1.PolicyCheckRequest, v1.PolicyCheckResponse]
-	reportDelivery *connect.Client[v1.ReportDeliveryRequest, v1.ReportDeliveryResponse]
-	getRouting     *connect.Client[v1.GetRoutingRequest, v1.GetRoutingResponse]
-	heartbeat      *connect.Client[v1.NodeHeartbeatRequest, v1.NodeHeartbeatResponse]
-}
-
-// PolicyCheck calls deliverability.v1.AgentService.PolicyCheck.
-func (c *agentServiceClient) PolicyCheck(ctx context.Context, req *connect.Request[v1.PolicyCheckRequest]) (*connect.Response[v1.PolicyCheckResponse], error) {
-	return c.policyCheck.CallUnary(ctx, req)
-}
-
-// ReportDelivery calls deliverability.v1.AgentService.ReportDelivery.
-func (c *agentServiceClient) ReportDelivery(ctx context.Context, req *connect.Request[v1.ReportDeliveryRequest]) (*connect.Response[v1.ReportDeliveryResponse], error) {
-	return c.reportDelivery.CallUnary(ctx, req)
-}
-
-// GetRouting calls deliverability.v1.AgentService.GetRouting.
-func (c *agentServiceClient) GetRouting(ctx context.Context, req *connect.Request[v1.GetRoutingRequest]) (*connect.Response[v1.GetRoutingResponse], error) {
-	return c.getRouting.CallUnary(ctx, req)
-}
-
-// Heartbeat calls deliverability.v1.AgentService.Heartbeat.
-func (c *agentServiceClient) Heartbeat(ctx context.Context, req *connect.Request[v1.NodeHeartbeatRequest]) (*connect.Response[v1.NodeHeartbeatResponse], error) {
-	return c.heartbeat.CallUnary(ctx, req)
+// NewAgentServiceClient constructs a client for the deliverability.v1.AgentService service.
+// Multiple service clients may share a single connect.Client.
+func NewAgentServiceClient(client *connect.Client) AgentServiceClient {
+	return &agentServiceClient{client: client}
 }
 
 // AgentServiceHandler is an implementation of the deliverability.v1.AgentService service.
 type AgentServiceHandler interface {
-	PolicyCheck(context.Context, *connect.Request[v1.PolicyCheckRequest]) (*connect.Response[v1.PolicyCheckResponse], error)
-	ReportDelivery(context.Context, *connect.Request[v1.ReportDeliveryRequest]) (*connect.Response[v1.ReportDeliveryResponse], error)
-	GetRouting(context.Context, *connect.Request[v1.GetRoutingRequest]) (*connect.Response[v1.GetRoutingResponse], error)
-	Heartbeat(context.Context, *connect.Request[v1.NodeHeartbeatRequest]) (*connect.Response[v1.NodeHeartbeatResponse], error)
+	PolicyCheck(context.Context, *v1.PolicyCheckRequest) (*v1.PolicyCheckResponse, error)
+	ReportDelivery(context.Context, *v1.ReportDeliveryRequest) (*v1.ReportDeliveryResponse, error)
+	GetRouting(context.Context, *v1.GetRoutingRequest) (*v1.GetRoutingResponse, error)
+	Heartbeat(context.Context, *v1.NodeHeartbeatRequest) (*v1.NodeHeartbeatResponse, error)
 }
 
-// NewAgentServiceHandler builds an HTTP handler from the service implementation. It returns the
-// path on which to mount the handler and the handler itself.
-//
-// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
-// and JSON codecs. They also support gzip compression.
-func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
-	agentServiceMethods := v1.File_deliverability_proto.Services().ByName("AgentService").Methods()
-	agentServicePolicyCheckHandler := connect.NewUnaryHandler(
-		AgentServicePolicyCheckProcedure,
-		svc.PolicyCheck,
-		connect.WithSchema(agentServiceMethods.ByName("PolicyCheck")),
-		connect.WithHandlerOptions(opts...),
+// RegisterAgentServiceHandler registers svc as the deliverability.v1.AgentService implementation on
+// server.
+func RegisterAgentServiceHandler(server *connect.Server, svc AgentServiceHandler) {
+	adapter := agentServiceHandler{svc: svc}
+	server.Register(
+		connect.Method{Spec: agentServicePolicyCheckSpec(), Handler: adapter.policyCheck},
+		connect.Method{Spec: agentServiceReportDeliverySpec(), Handler: adapter.reportDelivery},
+		connect.Method{Spec: agentServiceGetRoutingSpec(), Handler: adapter.getRouting},
+		connect.Method{Spec: agentServiceHeartbeatSpec(), Handler: adapter.heartbeat},
 	)
-	agentServiceReportDeliveryHandler := connect.NewUnaryHandler(
-		AgentServiceReportDeliveryProcedure,
-		svc.ReportDelivery,
-		connect.WithSchema(agentServiceMethods.ByName("ReportDelivery")),
-		connect.WithHandlerOptions(opts...),
-	)
-	agentServiceGetRoutingHandler := connect.NewUnaryHandler(
-		AgentServiceGetRoutingProcedure,
-		svc.GetRouting,
-		connect.WithSchema(agentServiceMethods.ByName("GetRouting")),
-		connect.WithHandlerOptions(opts...),
-	)
-	agentServiceHeartbeatHandler := connect.NewUnaryHandler(
-		AgentServiceHeartbeatProcedure,
-		svc.Heartbeat,
-		connect.WithSchema(agentServiceMethods.ByName("Heartbeat")),
-		connect.WithHandlerOptions(opts...),
-	)
-	return "/deliverability.v1.AgentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case AgentServicePolicyCheckProcedure:
-			agentServicePolicyCheckHandler.ServeHTTP(w, r)
-		case AgentServiceReportDeliveryProcedure:
-			agentServiceReportDeliveryHandler.ServeHTTP(w, r)
-		case AgentServiceGetRoutingProcedure:
-			agentServiceGetRoutingHandler.ServeHTTP(w, r)
-		case AgentServiceHeartbeatProcedure:
-			agentServiceHeartbeatHandler.ServeHTTP(w, r)
-		default:
-			http.NotFound(w, r)
-		}
-	})
 }
 
 // UnimplementedAgentServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAgentServiceHandler struct{}
 
-func (UnimplementedAgentServiceHandler) PolicyCheck(context.Context, *connect.Request[v1.PolicyCheckRequest]) (*connect.Response[v1.PolicyCheckResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.AgentService.PolicyCheck is not implemented"))
+func (UnimplementedAgentServiceHandler) PolicyCheck(context.Context, *v1.PolicyCheckRequest) (*v1.PolicyCheckResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.AgentService.PolicyCheck is not implemented")
 }
 
-func (UnimplementedAgentServiceHandler) ReportDelivery(context.Context, *connect.Request[v1.ReportDeliveryRequest]) (*connect.Response[v1.ReportDeliveryResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.AgentService.ReportDelivery is not implemented"))
+func (UnimplementedAgentServiceHandler) ReportDelivery(context.Context, *v1.ReportDeliveryRequest) (*v1.ReportDeliveryResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.AgentService.ReportDelivery is not implemented")
 }
 
-func (UnimplementedAgentServiceHandler) GetRouting(context.Context, *connect.Request[v1.GetRoutingRequest]) (*connect.Response[v1.GetRoutingResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.AgentService.GetRouting is not implemented"))
+func (UnimplementedAgentServiceHandler) GetRouting(context.Context, *v1.GetRoutingRequest) (*v1.GetRoutingResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.AgentService.GetRouting is not implemented")
 }
 
-func (UnimplementedAgentServiceHandler) Heartbeat(context.Context, *connect.Request[v1.NodeHeartbeatRequest]) (*connect.Response[v1.NodeHeartbeatResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("deliverability.v1.AgentService.Heartbeat is not implemented"))
+func (UnimplementedAgentServiceHandler) Heartbeat(context.Context, *v1.NodeHeartbeatRequest) (*v1.NodeHeartbeatResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "deliverability.v1.AgentService.Heartbeat is not implemented")
+}
+
+type agentServiceClient struct {
+	client *connect.Client
+}
+
+func (c *agentServiceClient) PolicyCheck(ctx context.Context, req *v1.PolicyCheckRequest) (*v1.PolicyCheckResponse, error) {
+	var res v1.PolicyCheckResponse
+	if err := c.client.CallUnary(ctx, agentServicePolicyCheckSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *agentServiceClient) ReportDelivery(ctx context.Context, req *v1.ReportDeliveryRequest) (*v1.ReportDeliveryResponse, error) {
+	var res v1.ReportDeliveryResponse
+	if err := c.client.CallUnary(ctx, agentServiceReportDeliverySpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *agentServiceClient) GetRouting(ctx context.Context, req *v1.GetRoutingRequest) (*v1.GetRoutingResponse, error) {
+	var res v1.GetRoutingResponse
+	if err := c.client.CallUnary(ctx, agentServiceGetRoutingSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *agentServiceClient) Heartbeat(ctx context.Context, req *v1.NodeHeartbeatRequest) (*v1.NodeHeartbeatResponse, error) {
+	var res v1.NodeHeartbeatResponse
+	if err := c.client.CallUnary(ctx, agentServiceHeartbeatSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+type agentServiceHandler struct{ svc AgentServiceHandler }
+
+func (h agentServiceHandler) policyCheck(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PolicyCheckRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.PolicyCheck(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h agentServiceHandler) reportDelivery(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ReportDeliveryRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ReportDelivery(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h agentServiceHandler) getRouting(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetRoutingRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetRouting(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h agentServiceHandler) heartbeat(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.NodeHeartbeatRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Heartbeat(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
 }

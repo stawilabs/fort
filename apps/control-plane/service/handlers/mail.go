@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"strings"
 
-	"connectrpc.com/connect"
-	"github.com/pitabwire/frame/v2/security"
+	"connectrpc.com/connect/v2"
+	"github.com/pitabwire/frame/v3/security"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/business/mail"
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
@@ -113,7 +113,7 @@ func (s *MailServer) authorize(r *http.Request) (string, error) {
 	if claims := security.ClaimsFromContext(r.Context()); claims != nil {
 		tenantID := claims.GetTenantID()
 		if tenantID == "" {
-			return "", connect.NewError(connect.CodePermissionDenied, errors.New("tenant ID not found in claims"))
+			return "", connect.NewError(connect.CodePermissionDenied, "tenant ID not found in claims")
 		}
 		return tenantID, nil
 	}

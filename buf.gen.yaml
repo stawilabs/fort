@@ -4,7 +4,7 @@ plugins:
     out: gen
     opt:
       - module=github.com/stawilabs/fort/gen
-  - remote: buf.build/connectrpc/go:v1.21.0
+  - remote: buf.build/connectrpc/go:v2.0.0
     out: gen
     opt:
       - module=github.com/stawilabs/fort/gen

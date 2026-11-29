@@ -10,9 +10,10 @@ import (
 	"io"
 	"net/http"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
 
-	"github.com/pitabwire/frame/v2/datastore/pool"
+	"github.com/pitabwire/frame/v3/datastore/pool"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/business/feedback"
 	"github.com/stawilabs/fort/gen/go/deliverability/v1/deliverabilityv1connect"
@@ -26,29 +27,17 @@ func NewRouter(
 	agentServer *AgentServer,
 	mailServer *MailServer,
 	dmarcIngester *feedback.DMARCIngester,
-	interceptors []connect.Interceptor,
+	interceptors []connect.ServerInterceptor,
 	webhookSecret string,
 	dbPool pool.Pool,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	// Connect RPC handlers
-	opts := []connect.HandlerOption{}
-	if len(interceptors) > 0 {
-		opts = append(opts, connect.WithInterceptors(interceptors...))
-	}
-
-	deliverabilityPath, deliverabilityHandler := deliverabilityv1connect.NewDeliverabilityServiceHandler(
-		deliverabilityServer,
-		opts...,
-	)
-	mux.Handle(deliverabilityPath, deliverabilityHandler)
-
-	agentPath, agentHandler := deliverabilityv1connect.NewAgentServiceHandler(
-		agentServer,
-		opts...,
-	)
-	mux.Handle(agentPath, agentHandler)
+	server := connect.NewServer(interceptors...)
+	deliverabilityv1connect.RegisterDeliverabilityServiceHandler(server, deliverabilityServer)
+	deliverabilityv1connect.RegisterAgentServiceHandler(server, agentServer)
+	connecthttp.Mount(mux, server)
 
 	// REST webhook endpoints
 	mux.HandleFunc("/webhooks/dmarc-report", dmarcReportWebhook(dmarcIngester, webhookSecret))

@@ -1,6 +1,6 @@
 package models
 
-import "github.com/pitabwire/frame/v2/data"
+import "github.com/pitabwire/frame/v3/data"
 
 // IPAddress represents a single IP in a pool with warmup tracking.
 type IPAddress struct {

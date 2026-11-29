@@ -1,6 +1,6 @@
 package models
 
-import "github.com/pitabwire/frame/v2/data"
+import "github.com/pitabwire/frame/v3/data"
 
 // IPPool groups IP addresses by purpose (transactional, marketing, warmup).
 type IPPool struct {

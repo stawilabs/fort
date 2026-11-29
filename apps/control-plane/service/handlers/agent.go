@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"connectrpc.com/connect"
+	"connectrpc.com/connect/v2"
 	"github.com/pitabwire/util"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -57,12 +57,12 @@ func NewAgentServer(
 // Called by the Postfix policy server before accepting a message.
 // CRITICAL: Returns "DUNNO" on any error (graceful degradation — mail must not stop).
 func (s *AgentServer) PolicyCheck(ctx context.Context,
-	req *connect.Request[deliverabilityv1.PolicyCheckRequest],
-) (*connect.Response[deliverabilityv1.PolicyCheckResponse], error) {
+	req *deliverabilityv1.PolicyCheckRequest,
+) (*deliverabilityv1.PolicyCheckResponse, error) {
 	log := util.Log(ctx)
 
-	sender := req.Msg.GetSender()
-	recipient := req.Msg.GetRecipient()
+	sender := req.GetSender()
+	recipient := req.GetRecipient()
 
 	// Check suppression
 	suppressed, err := s.suppressRepo.IsSuppressed(ctx, recipient)
@@ -71,10 +71,10 @@ func (s *AgentServer) PolicyCheck(ctx context.Context,
 		return permitResponse("suppression_check_error"), nil
 	}
 	if suppressed {
-		return connect.NewResponse(&deliverabilityv1.PolicyCheckResponse{
+		return &deliverabilityv1.PolicyCheckResponse{
 			Action: "REJECT",
 			Reason: "recipient is suppressed",
-		}), nil
+		}, nil
 	}
 
 	// Check domain state
@@ -82,10 +82,10 @@ func (s *AgentServer) PolicyCheck(ctx context.Context,
 	if senderDomain != "" {
 		domain, domainErr := s.domainRepo.GetByDomain(ctx, senderDomain)
 		if domainErr == nil && domain != nil && domain.IsSuspended() {
-			return connect.NewResponse(&deliverabilityv1.PolicyCheckResponse{
+			return &deliverabilityv1.PolicyCheckResponse{
 				Action: "DEFER",
 				Reason: "sending domain is suspended",
-			}), nil
+			}, nil
 		}
 	}
 
@@ -94,12 +94,12 @@ func (s *AgentServer) PolicyCheck(ctx context.Context,
 
 // ReportDelivery records delivery events from an MTA agent.
 func (s *AgentServer) ReportDelivery(ctx context.Context,
-	req *connect.Request[deliverabilityv1.ReportDeliveryRequest],
-) (*connect.Response[deliverabilityv1.ReportDeliveryResponse], error) {
+	req *deliverabilityv1.ReportDeliveryRequest,
+) (*deliverabilityv1.ReportDeliveryResponse, error) {
 	log := util.Log(ctx)
 
 	var accepted int32
-	for _, evt := range req.Msg.GetEvents() {
+	for _, evt := range req.GetEvents() {
 		ts := time.Now()
 		if evt.GetTimestamp() != nil {
 			ts = evt.GetTimestamp().AsTime()
@@ -129,26 +129,26 @@ func (s *AgentServer) ReportDelivery(ctx context.Context,
 		accepted++
 	}
 
-	return connect.NewResponse(&deliverabilityv1.ReportDeliveryResponse{
+	return &deliverabilityv1.ReportDeliveryResponse{
 		Accepted: accepted,
-	}), nil
+	}, nil
 }
 
 // GetRouting returns routing configuration for an MTA agent.
 func (s *AgentServer) GetRouting(ctx context.Context,
-	req *connect.Request[deliverabilityv1.GetRoutingRequest],
-) (*connect.Response[deliverabilityv1.GetRoutingResponse], error) {
+	req *deliverabilityv1.GetRoutingRequest,
+) (*deliverabilityv1.GetRoutingResponse, error) {
 	log := util.Log(ctx)
 
-	senderDomain := req.Msg.GetSenderDomain()
+	senderDomain := req.GetSenderDomain()
 
 	// Check domain state and resolve pool
 	sd, lookupErr := s.domainRepo.GetByDomain(ctx, senderDomain)
 	if lookupErr != nil {
 		log.WithError(lookupErr).Debug("domain not found for routing", "domain", senderDomain)
-		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
+		return &deliverabilityv1.GetRoutingResponse{
 			Transport: transportSMTP,
-		}), nil
+		}, nil
 	}
 
 	plan, planErr := s.warmupRepo.GetRoutableByDomain(ctx, sd.GetID())
@@ -157,9 +157,9 @@ func (s *AgentServer) GetRouting(ctx context.Context,
 		plan = nil
 	}
 	if plan == nil || plan.PoolID == "" {
-		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
+		return &deliverabilityv1.GetRoutingResponse{
 			Transport: transportSMTP,
-		}), nil
+		}, nil
 	}
 
 	ips, ipErr := s.ipRepo.GetByPoolID(ctx, plan.PoolID)
@@ -168,46 +168,46 @@ func (s *AgentServer) GetRouting(ctx context.Context,
 		ips = nil
 	}
 	if len(ips) == 0 {
-		return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
+		return &deliverabilityv1.GetRoutingResponse{
 			Transport: transportSMTP,
 			PoolId:    plan.PoolID,
-		}), nil
+		}, nil
 	}
 
 	for _, ip := range ips {
 		if strings.EqualFold(ip.State, stateActive) {
-			return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
+			return &deliverabilityv1.GetRoutingResponse{
 				Transport: fmt.Sprintf("smtp:[%s]:25", ip.IP),
 				PoolId:    plan.PoolID,
-			}), nil
+			}, nil
 		}
 	}
 
-	return connect.NewResponse(&deliverabilityv1.GetRoutingResponse{
+	return &deliverabilityv1.GetRoutingResponse{
 		Transport: transportSMTP,
 		PoolId:    plan.PoolID,
-	}), nil
+	}, nil
 }
 
 // Heartbeat updates the last-seen timestamp for an MTA node.
 // Uses NodeHeartbeatRequest/NodeHeartbeatResponse (shared with DeliverabilityService).
 func (s *AgentServer) Heartbeat(ctx context.Context,
-	req *connect.Request[deliverabilityv1.NodeHeartbeatRequest],
-) (*connect.Response[deliverabilityv1.NodeHeartbeatResponse], error) {
-	if err := s.nodeRepo.UpdateLastSeen(ctx, req.Msg.GetNodeId()); err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err)
+	req *deliverabilityv1.NodeHeartbeatRequest,
+) (*deliverabilityv1.NodeHeartbeatResponse, error) {
+	if err := s.nodeRepo.UpdateLastSeen(ctx, req.GetNodeId()); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
 
-	return connect.NewResponse(&deliverabilityv1.NodeHeartbeatResponse{
+	return &deliverabilityv1.NodeHeartbeatResponse{
 		ServerTime: timestamppb.Now(),
-	}), nil
+	}, nil
 }
 
-func permitResponse(reason string) *connect.Response[deliverabilityv1.PolicyCheckResponse] {
-	return connect.NewResponse(&deliverabilityv1.PolicyCheckResponse{
+func permitResponse(reason string) *deliverabilityv1.PolicyCheckResponse {
+	return &deliverabilityv1.PolicyCheckResponse{
 		Action: "DUNNO",
 		Reason: reason,
-	})
+	}
 }
 
 func extractDomainFromEmail(email string) string {

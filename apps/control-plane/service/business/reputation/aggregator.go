@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/pitabwire/frame/v2/events"
+	"github.com/pitabwire/frame/v3/events"
 	"github.com/pitabwire/util"
 	"go.opentelemetry.io/otel/attribute"
 
