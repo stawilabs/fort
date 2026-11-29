@@ -3,10 +3,15 @@ package handlers_test
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
+	"connectrpc.com/connect/v2"
 	"github.com/pitabwire/frame/v3/frametests/definition"
+	"github.com/pitabwire/frame/v3/security"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -49,18 +54,40 @@ func requireOwned(t *testing.T, tenantID, partitionID string) {
 	require.Equal(t, "p-owner", partitionID)
 }
 
+// testAgentService is the agent service name the test AgentServer admits.
+const testAgentService = "stawi-email-agent"
+
+// agentCtx returns claims of the MTA agent's service account, whose own
+// tenant differs from the domain owner's.
+func agentCtx(ctx context.Context) context.Context {
+	claims := &security.AuthenticationClaims{
+		TenantID: "t-agent", PartitionID: "p-agent", ServiceName: testAgentService,
+	}
+	claims.Subject = "agent-sa"
+	return claims.ClaimsToContext(ctx)
+}
+
+func newTestAgentServer(res *apptests.ServiceResources) *handlers.AgentServer {
+	return handlers.NewAgentServer(res.NodeRepo, res.DomainRepo, res.SuppressionRepo,
+		res.DeliveryEventRepo, res.IPRepo, res.WarmupRepo,
+		handlers.AgentIdentity{ServiceNames: []string{testAgentService}})
+}
+
+func deliveryFor(queueID string) *deliverabilityv1.ReportDeliveryRequest {
+	return &deliverabilityv1.ReportDeliveryRequest{
+		Events: []*deliverabilityv1.DeliveryEvent{{
+			MtaNodeId: "node-1", QueueId: queueID, SenderDomain: ownedDomain,
+			RecipientDomain: "gmail.com", Status: "bounced", Timestamp: timestamppb.Now(),
+		}},
+	}
+}
+
 func (s *HandlersTestSuite) TestOwnership_AgentReportDeliveryStampedFromDomain() {
 	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
 		o := s.setupOwnership(t, dep)
-		agent := handlers.NewAgentServer(o.res.NodeRepo, o.res.DomainRepo, o.res.SuppressionRepo,
-			o.res.DeliveryEventRepo, o.res.IPRepo, o.res.WarmupRepo)
+		agent := newTestAgentServer(o.res)
 
-		resp, err := agent.ReportDelivery(o.agent, &deliverabilityv1.ReportDeliveryRequest{
-			Events: []*deliverabilityv1.DeliveryEvent{{
-				MtaNodeId: "node-1", QueueId: "own-q1", SenderDomain: ownedDomain,
-				RecipientDomain: "gmail.com", Status: "delivered", Timestamp: timestamppb.Now(),
-			}},
-		})
+		resp, err := agent.ReportDelivery(agentCtx(o.owner), deliveryFor("own-q1"))
 		require.NoError(t, err)
 		require.EqualValues(t, 1, resp.GetAccepted())
 
@@ -68,6 +95,68 @@ func (s *HandlersTestSuite) TestOwnership_AgentReportDeliveryStampedFromDomain()
 		require.NoError(t, err)
 		require.Len(t, rows, 1, "the domain owner sees the agent's delivery event")
 		requireOwned(t, rows[0].TenantID, rows[0].PartitionID)
+	})
+}
+
+// TestAgentService_RefusesNonAgentCallers: AgentService writes telemetry as
+// the owner of whatever domain it names, so a plain tenant user (or another
+// service) must not reach it, or it could poison another tenant's
+// reputation up to policy suspension.
+func (s *HandlersTestSuite) TestAgentService_RefusesNonAgentCallers() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		o := s.setupOwnership(t, dep)
+		agent := newTestAgentServer(o.res)
+
+		attacker := s.WithAuthClaims(context.Background(), "t-attacker", "p-attacker", "u-attacker")
+		otherService := (&security.AuthenticationClaims{TenantID: "t-x", ServiceName: "some-service"}).
+			ClaimsToContext(context.Background())
+
+		for name, ctx := range map[string]context.Context{
+			"tenant user":   attacker,
+			"other service": otherService,
+			"no claims":     context.Background(),
+		} {
+			_, err := agent.ReportDelivery(ctx, deliveryFor("poison-q"))
+			require.Error(t, err, name)
+			require.Contains(t, []connect.Code{connect.CodePermissionDenied, connect.CodeUnauthenticated},
+				connect.CodeOf(err), name)
+
+			_, err = agent.PolicyCheck(
+				ctx,
+				&deliverabilityv1.PolicyCheckRequest{Sender: "a@" + ownedDomain, Recipient: "b@gmail.com"},
+			)
+			require.Error(t, err, name)
+			_, err = agent.GetRouting(ctx, &deliverabilityv1.GetRoutingRequest{SenderDomain: ownedDomain})
+			require.Error(t, err, name)
+			_, err = agent.Heartbeat(ctx, &deliverabilityv1.NodeHeartbeatRequest{NodeId: "node-1"})
+			require.Error(t, err, name)
+		}
+
+		rows, err := o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "poison-q"}, 0, 10)
+		require.NoError(t, err)
+		require.Empty(t, rows, "no telemetry was written for the owner's domain")
+	})
+}
+
+// TestAgentService_ProfilePinning: with AGENT_PROFILE_IDS set, a caller that
+// reuses the agent's service name but is not a pinned profile is refused.
+func (s *HandlersTestSuite) TestAgentService_ProfilePinning() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		o := s.setupOwnership(t, dep)
+		agent := handlers.NewAgentServer(o.res.NodeRepo, o.res.DomainRepo, o.res.SuppressionRepo,
+			o.res.DeliveryEventRepo, o.res.IPRepo, o.res.WarmupRepo,
+			handlers.AgentIdentity{ServiceNames: []string{testAgentService}, ProfileIDs: []string{"pinned-agent"}})
+
+		_, err := agent.ReportDelivery(agentCtx(context.Background()), deliveryFor("pin-q"))
+		require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
+
+		pinned := &security.AuthenticationClaims{
+			TenantID:    "t-agent",
+			ServiceName: testAgentService,
+			ProfileID:   "pinned-agent",
+		}
+		_, err = agent.ReportDelivery(pinned.ClaimsToContext(context.Background()), deliveryFor("pin-q"))
+		require.NoError(t, err)
 	})
 }
 
@@ -142,31 +231,85 @@ func (s *HandlersTestSuite) TestOwnership_DMARCReportStampedFromDomain() {
 	})
 }
 
+// runTelemetryBackfill executes migration 0005, the one-off telemetry
+// tenancy backfill, as the migrate job would.
+func runTelemetryBackfill(t *testing.T, res *apptests.ServiceResources) {
+	t.Helper()
+	_, thisFile, _, _ := runtime.Caller(0)
+	sqlPath := filepath.Join(
+		filepath.Dir(thisFile),
+		"..",
+		"..",
+		"migrations",
+		"0005",
+		"20261129_telemetry_tenancy_backfill.sql",
+	)
+	sqlText, err := os.ReadFile(sqlPath)
+	require.NoError(t, err)
+	db := res.DBPool.DB(repository.SystemScope(context.Background(), "test: run backfill migration"), false)
+	require.NoError(t, db.Exec(string(sqlText)).Error)
+}
+
+func (s *HandlersTestSuite) legacyDelivery(
+	t *testing.T,
+	res *apptests.ServiceResources,
+	queueID, tenantID, partitionID string,
+) {
+	t.Helper()
+	row := &models.DeliveryEvent{
+		MTANodeID: "node-1", QueueID: queueID, SenderDomain: ownedDomain,
+		RecipientDomain: "gmail.com", Status: "delivered", Timestamp: time.Now(),
+	}
+	row.TenantID = tenantID
+	row.PartitionID = partitionID
+	require.NoError(t, res.DeliveryEventRepo.CreateOrIgnore(
+		repository.SystemScope(context.Background(), "test: legacy rows"), row))
+}
+
+func (s *HandlersTestSuite) deliveryTenancy(
+	t *testing.T,
+	res *apptests.ServiceResources,
+	queueID string,
+) (string, string) {
+	t.Helper()
+	rows, err := res.DeliveryEventRepo.GetAllBy(repository.SystemScope(context.Background(), "test: inspect"),
+		map[string]any{"queue_id": queueID}, 0, 10)
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	return rows[0].TenantID, rows[0].PartitionID
+}
+
+// TestOwnership_BackfillStampsTelemetryFromDomain covers migration 0005:
+// rows of the domain's own tenant get the domain's partition, rows with no
+// tenant get the domain's tenancy, and rows of another tenant (history from
+// before the domain changed hands) are left alone.
 func (s *HandlersTestSuite) TestOwnership_BackfillStampsTelemetryFromDomain() {
 	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
 		o := s.setupOwnership(t, dep)
-		global := repository.SystemScope(context.Background(), "test: legacy rows")
 
-		// A row written before this fix: tenant from the domain, partition
-		// from the agent's service account.
-		legacy := &models.DeliveryEvent{
-			MTANodeID: "node-1", QueueID: "own-q4", SenderDomain: ownedDomain,
-			RecipientDomain: "gmail.com", Status: "delivered", Timestamp: time.Now(),
-		}
-		legacy.TenantID = "t-owner"
-		legacy.PartitionID = "p-agent"
-		require.NoError(t, o.res.DeliveryEventRepo.CreateOrIgnore(global, legacy))
+		s.legacyDelivery(t, o.res, "bf-agent-partition", "t-owner", "p-agent")
+		s.legacyDelivery(t, o.res, "bf-no-tenant", "", "")
+		s.legacyDelivery(t, o.res, "bf-previous-owner", "t-previous", "p-previous")
 
-		rows, err := o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "own-q4"}, 0, 10)
+		rows, err := o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "bf-agent-partition"}, 0, 10)
 		require.NoError(t, err)
 		require.Empty(t, rows, "precondition: the legacy row is hidden from the owner")
 
-		require.NoError(t, repository.BackfillTelemetryTenancy(context.Background(), o.res.DBPool))
+		runTelemetryBackfill(t, o.res)
+		runTelemetryBackfill(t, o.res) // idempotent
 
-		rows, err = o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "own-q4"}, 0, 10)
+		tenantID, partitionID := s.deliveryTenancy(t, o.res, "bf-agent-partition")
+		requireOwned(t, tenantID, partitionID)
+		tenantID, partitionID = s.deliveryTenancy(t, o.res, "bf-no-tenant")
+		requireOwned(t, tenantID, partitionID)
+
+		tenantID, partitionID = s.deliveryTenancy(t, o.res, "bf-previous-owner")
+		require.Equal(t, "t-previous", tenantID, "a previous owner's history must not move to the current owner")
+		require.Equal(t, "p-previous", partitionID)
+
+		rows, err = o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "bf-previous-owner"}, 0, 10)
 		require.NoError(t, err)
-		require.Len(t, rows, 1)
-		requireOwned(t, rows[0].TenantID, rows[0].PartitionID)
+		require.Empty(t, rows)
 	})
 }
 

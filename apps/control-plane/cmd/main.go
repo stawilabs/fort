@@ -146,7 +146,12 @@ func main() {
 		domainRepo, dkimRepo, poolRepo, ipRepo,
 		nodeRepo, policyRepo, warmupRepo, suppressionRepo, reputationSnapshotRepo,
 	)
-	agentServer := handlers.NewAgentServer(nodeRepo, domainRepo, suppressionRepo, deliveryEventRepo, ipRepo, warmupRepo)
+	agentServer := handlers.NewAgentServer(nodeRepo, domainRepo, suppressionRepo, deliveryEventRepo, ipRepo, warmupRepo,
+		handlers.AgentIdentity{
+			ServiceNames: cfg.AgentServiceNames,
+			ProfileIDs:   cfg.AgentProfileIDs,
+			Insecure:     cfg.AllowInsecure,
+		})
 	mailServer := handlers.NewMailServer(mailManager, cfg.MailIngressToken, cfg.MaxMessageBytes)
 
 	// Setup Connect RPC with interceptors

@@ -2,12 +2,9 @@ package repository
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/pitabwire/frame/v3/data"
-	"github.com/pitabwire/frame/v3/datastore/pool"
 	"github.com/pitabwire/frame/v3/tenancy"
-	"github.com/pitabwire/util"
 
 	"github.com/stawilabs/fort/apps/control-plane/service/models"
 )
@@ -68,39 +65,4 @@ func OwnerScope(ctx context.Context, owner *data.BaseModel, reason string) conte
 		TenantID:     owner.TenantID,
 		PartitionIDs: partitions,
 	})
-}
-
-// telemetryBackfill re-stamps telemetry rows whose tenancy differs from their
-// sending domain's (rows written before tenancy was taken from the domain).
-//
-//nolint:gochecknoglobals // immutable DML list
-var telemetryBackfill = []struct{ table, column string }{
-	{"delivery_events", "sender_domain"},
-	{"complaint_events", "sender_domain"},
-	{"dmarc_records", fieldDomain},
-	{"reputation_snapshots", fieldDomain},
-	{"policy_decisions", fieldDomain},
-}
-
-// BackfillTelemetryTenancy stamps every telemetry row with the tenant and
-// partition of its sending domain. It is idempotent.
-func BackfillTelemetryTenancy(ctx context.Context, dbPool pool.Pool) error {
-	db := dbPool.DB(SystemScope(ctx, "backfill telemetry tenancy"), false)
-	for _, t := range telemetryBackfill {
-		stmt := fmt.Sprintf(`UPDATE %[1]s AS t
-			   SET tenant_id = d.tenant_id, partition_id = d.partition_id
-			  FROM sending_domains AS d
-			 WHERE t.%[2]s = d.domain AND d.deleted_at IS NULL AND d.tenant_id <> ''
-			   AND (t.tenant_id IS DISTINCT FROM d.tenant_id OR t.partition_id IS DISTINCT FROM d.partition_id)`,
-			t.table, t.column)
-		res := db.Exec(stmt)
-		if res.Error != nil {
-			return fmt.Errorf("backfill %s tenancy: %w", t.table, res.Error)
-		}
-		if res.RowsAffected > 0 {
-			util.Log(ctx).Info("backfilled telemetry tenancy from sending domain",
-				"table", t.table, "rows", res.RowsAffected)
-		}
-	}
-	return nil
 }

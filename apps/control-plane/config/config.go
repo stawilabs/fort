@@ -35,6 +35,11 @@ type Config struct {
 	GooglePostmasterClientSecret string `env:"GOOGLE_POSTMASTER_CLIENT_SECRET" envDefault:""`
 
 	// Security
+	// AgentServiceNames lists the service_name claims allowed to call
+	// AgentService; AgentProfileIDs, when set, also pins the agents' profiles.
+	AgentServiceNames []string `env:"AGENT_SERVICE_NAMES" envDefault:"stawi-email-agent" envSeparator:","`
+	AgentProfileIDs   []string `env:"AGENT_PROFILE_IDS"                                  envSeparator:","`
+
 	AllowInsecure    bool   `env:"ALLOW_INSECURE"     envDefault:"false"` // Allow running without authentication (dev only)
 	WebhookSecret    string `env:"WEBHOOK_SECRET"     envDefault:""`      // HMAC secret for webhook authentication
 	MailIngressToken string `env:"MAIL_INGRESS_TOKEN" envDefault:""`      // Shared token for MTA/mail ingest REST endpoints

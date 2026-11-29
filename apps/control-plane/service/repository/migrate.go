@@ -42,10 +42,6 @@ func Migrate(ctx context.Context, dbManager datastore.Manager, migrationPath str
 			return fmt.Errorf("migrate %s: %w", dir, migErr)
 		}
 	}
-
-	if err = BackfillTelemetryTenancy(ctx, dbPool); err != nil {
-		return fmt.Errorf("migrate: %w", err)
-	}
 	return nil
 }
 
