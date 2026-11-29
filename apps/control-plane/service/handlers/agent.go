@@ -118,11 +118,11 @@ func (s *AgentServer) ReportDelivery(ctx context.Context,
 			ResponseText:    evt.GetResponseText(),
 			Timestamp:       ts,
 		}
-		if sd, lookupErr := s.domainRepo.GetByDomain(ctx, event.SenderDomain); lookupErr == nil && sd.GetID() != "" {
-			event.TenantID = sd.TenantID
-		}
+		// The event belongs to the sending domain's tenant and partition, not
+		// to the agent's service account.
+		writeCtx := repository.OwnedByDomain(ctx, s.domainRepo, event.SenderDomain, &event.BaseModel)
 
-		if err := s.deliveryEventRepo.CreateOrIgnore(ctx, event); err != nil {
+		if err := s.deliveryEventRepo.CreateOrIgnore(writeCtx, event); err != nil {
 			log.WithError(err).Error("failed to insert delivery event", "queue_id", evt.GetQueueId())
 			continue
 		}

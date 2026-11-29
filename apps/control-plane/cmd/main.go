@@ -179,7 +179,7 @@ func main() {
 		frame.WithRegisterSubscriber(
 			cfg.QueueDeliveryEventsName,
 			cfg.QueueDeliveryEventsURI,
-			events.NewDeliveryIngester(deliveryEventRepo),
+			events.NewDeliveryIngester(deliveryEventRepo, domainRepo),
 		),
 		frame.WithRegisterSubscriber(
 			cfg.QueueDMARCSignalsName,

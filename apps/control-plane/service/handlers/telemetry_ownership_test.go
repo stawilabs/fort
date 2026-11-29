@@ -1,0 +1,196 @@
+package handlers_test
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+	"time"
+
+	"github.com/pitabwire/frame/v3/frametests/definition"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	deliverabilityv1 "github.com/stawilabs/fort/gen/go/deliverability/v1"
+
+	"github.com/stawilabs/fort/apps/control-plane/service/events"
+	"github.com/stawilabs/fort/apps/control-plane/service/handlers"
+	"github.com/stawilabs/fort/apps/control-plane/service/models"
+	"github.com/stawilabs/fort/apps/control-plane/service/repository"
+	apptests "github.com/stawilabs/fort/apps/control-plane/tests"
+)
+
+// Telemetry about a sending domain belongs to the domain's tenant and
+// partition, whoever reports it: the MTA agent's service account, a queue
+// consumer or a webhook carry their own (or no) tenancy. If rows took the
+// reporter's partition, RLS would hide them from the domain's owner.
+
+const ownedDomain = "owned.example.com"
+
+type ownership struct {
+	owner context.Context
+	agent context.Context
+	res   *apptests.ServiceResources
+}
+
+func (s *HandlersTestSuite) setupOwnership(t *testing.T, dep *definition.DependencyOption) ownership {
+	_, ctx, res := s.CreateService(t, dep)
+	owner := s.WithAuthClaims(ctx, "t-owner", "p-owner", "u-owner")
+	require.NoError(t, res.DomainRepo.Create(owner, &models.SendingDomain{Domain: ownedDomain, State: "ACTIVE"}))
+	return ownership{
+		owner: owner,
+		agent: s.WithAuthClaims(ctx, "t-agent", "p-agent", "agent-sa"),
+		res:   res,
+	}
+}
+
+func requireOwned(t *testing.T, tenantID, partitionID string) {
+	t.Helper()
+	require.Equal(t, "t-owner", tenantID)
+	require.Equal(t, "p-owner", partitionID)
+}
+
+func (s *HandlersTestSuite) TestOwnership_AgentReportDeliveryStampedFromDomain() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		o := s.setupOwnership(t, dep)
+		agent := handlers.NewAgentServer(o.res.NodeRepo, o.res.DomainRepo, o.res.SuppressionRepo,
+			o.res.DeliveryEventRepo, o.res.IPRepo, o.res.WarmupRepo)
+
+		resp, err := agent.ReportDelivery(o.agent, &deliverabilityv1.ReportDeliveryRequest{
+			Events: []*deliverabilityv1.DeliveryEvent{{
+				MtaNodeId: "node-1", QueueId: "own-q1", SenderDomain: ownedDomain,
+				RecipientDomain: "gmail.com", Status: "delivered", Timestamp: timestamppb.Now(),
+			}},
+		})
+		require.NoError(t, err)
+		require.EqualValues(t, 1, resp.GetAccepted())
+
+		rows, err := o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "own-q1"}, 0, 10)
+		require.NoError(t, err)
+		require.Len(t, rows, 1, "the domain owner sees the agent's delivery event")
+		requireOwned(t, rows[0].TenantID, rows[0].PartitionID)
+	})
+}
+
+func (s *HandlersTestSuite) TestOwnership_DeliveryIngesterStampedFromDomain() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		o := s.setupOwnership(t, dep)
+		ingester := events.NewDeliveryIngester(o.res.DeliveryEventRepo, o.res.DomainRepo)
+
+		msg, err := json.Marshal(&models.DeliveryEvent{
+			MTANodeID: "node-1", QueueID: "own-q2", SenderDomain: ownedDomain,
+			RecipientDomain: "gmail.com", Status: "bounced", Timestamp: time.Now(),
+		})
+		require.NoError(t, err)
+		require.NoError(t, ingester.Handle(o.agent, nil, msg))
+
+		rows, err := o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "own-q2"}, 0, 10)
+		require.NoError(t, err)
+		require.Len(t, rows, 1)
+		requireOwned(t, rows[0].TenantID, rows[0].PartitionID)
+	})
+}
+
+func (s *HandlersTestSuite) TestOwnership_AggregatorWritesStampedFromDomain() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		o := s.setupOwnership(t, dep)
+
+		require.NoError(t, o.res.RepAggregator.ProcessDeliveryBatch(o.agent, []*models.DeliveryEvent{{
+			MTANodeID: "node-1", QueueID: "own-q3", SenderDomain: ownedDomain,
+			RecipientDomain: "gmail.com", Status: "bounced", DSNCode: "5.1.1", Timestamp: time.Now(),
+		}}))
+		require.NoError(t, o.res.RepAggregator.ProcessComplaint(o.agent, &models.ComplaintEvent{
+			SenderDomain: ownedDomain, ISP: "gmail", FeedbackType: "abuse", Timestamp: time.Now(),
+		}))
+		snapshot, err := o.res.RepAggregator.ComputeAndStore(o.agent, ownedDomain)
+		require.NoError(t, err)
+		require.Positive(t, snapshot.BounceRate, "rates are computed from the owner's telemetry")
+
+		evts, err := o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "own-q3"}, 0, 10)
+		require.NoError(t, err)
+		require.Len(t, evts, 1)
+		requireOwned(t, evts[0].TenantID, evts[0].PartitionID)
+
+		complaints, err := o.res.ComplaintEventRepo.GetAllBy(
+			o.owner,
+			map[string]any{"sender_domain": ownedDomain},
+			0,
+			10,
+		)
+		require.NoError(t, err)
+		require.Len(t, complaints, 1)
+		requireOwned(t, complaints[0].TenantID, complaints[0].PartitionID)
+
+		latest, err := o.res.ReputationSnapshotRepo.GetLatestByDomain(o.owner, ownedDomain)
+		require.NoError(t, err)
+		requireOwned(t, latest.TenantID, latest.PartitionID)
+	})
+}
+
+func (s *HandlersTestSuite) TestOwnership_DMARCReportStampedFromDomain() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		o := s.setupOwnership(t, dep)
+
+		// DMARC reports arrive on a webhook with no claims.
+		count, err := o.res.DMARCIngester.ProcessReport(context.Background(), []byte(dmarcReportFor(ownedDomain)))
+		require.NoError(t, err)
+		require.Equal(t, 1, count)
+
+		rows, err := o.res.DMARCRecordRepo.GetAllBy(o.owner, map[string]any{"domain": ownedDomain}, 0, 10)
+		require.NoError(t, err)
+		require.Len(t, rows, 1)
+		requireOwned(t, rows[0].TenantID, rows[0].PartitionID)
+	})
+}
+
+func (s *HandlersTestSuite) TestOwnership_BackfillStampsTelemetryFromDomain() {
+	s.WithTestDependencies(s.T(), func(t *testing.T, dep *definition.DependencyOption) {
+		o := s.setupOwnership(t, dep)
+		global := repository.SystemScope(context.Background(), "test: legacy rows")
+
+		// A row written before this fix: tenant from the domain, partition
+		// from the agent's service account.
+		legacy := &models.DeliveryEvent{
+			MTANodeID: "node-1", QueueID: "own-q4", SenderDomain: ownedDomain,
+			RecipientDomain: "gmail.com", Status: "delivered", Timestamp: time.Now(),
+		}
+		legacy.TenantID = "t-owner"
+		legacy.PartitionID = "p-agent"
+		require.NoError(t, o.res.DeliveryEventRepo.CreateOrIgnore(global, legacy))
+
+		rows, err := o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "own-q4"}, 0, 10)
+		require.NoError(t, err)
+		require.Empty(t, rows, "precondition: the legacy row is hidden from the owner")
+
+		require.NoError(t, repository.BackfillTelemetryTenancy(context.Background(), o.res.DBPool))
+
+		rows, err = o.res.DeliveryEventRepo.GetAllBy(o.owner, map[string]any{"queue_id": "own-q4"}, 0, 10)
+		require.NoError(t, err)
+		require.Len(t, rows, 1)
+		requireOwned(t, rows[0].TenantID, rows[0].PartitionID)
+	})
+}
+
+func dmarcReportFor(domain string) string {
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<feedback>
+  <report_metadata>
+    <org_name>google.com</org_name>
+    <email>noreply-dmarc-support@google.com</email>
+    <report_id>own-1</report_id>
+    <date_range><begin>1708214400</begin><end>1708300800</end></date_range>
+  </report_metadata>
+  <policy_published><domain>` + domain + `</domain><p>none</p></policy_published>
+  <record>
+    <row>
+      <source_ip>203.0.113.10</source_ip>
+      <count>42</count>
+      <policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated>
+    </row>
+    <identifiers><header_from>` + domain + `</header_from></identifiers>
+    <auth_results>
+      <dkim><domain>` + domain + `</domain><result>pass</result><selector>s1</selector></dkim>
+      <spf><domain>` + domain + `</domain><result>pass</result></spf>
+    </auth_results>
+  </record>
+</feedback>`
+}

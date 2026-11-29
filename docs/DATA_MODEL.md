@@ -41,7 +41,7 @@ apps/control-plane/migrations/
 └── 0002/20260428_add_audit_columns.sql ← audit-trail columns
 ```
 
-GORM `AutoMigrate` runs first (from `repository/migrate.go`), then migrations under `DATABASE_MIGRATION_PATH` apply in order.
+GORM `AutoMigrate` runs first (from `repository/migrate.go`), then the SQL migrations under `MIGRATION_PATH` (the migrations root; each numbered subdirectory in order) apply. The control-plane image sets `MIGRATION_PATH=/migrations`.
 
 ## State machines
 

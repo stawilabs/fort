@@ -16,10 +16,14 @@ import (
 // DeliveryIngester is a SubscribeWorker that processes delivery events from the signals.delivery queue.
 type DeliveryIngester struct {
 	deliveryEventRepo repository.DeliveryEventRepository
+	domainRepo        repository.DomainRepository
 }
 
-func NewDeliveryIngester(deliveryEventRepo repository.DeliveryEventRepository) *DeliveryIngester {
-	return &DeliveryIngester{deliveryEventRepo: deliveryEventRepo}
+func NewDeliveryIngester(
+	deliveryEventRepo repository.DeliveryEventRepository,
+	domainRepo repository.DomainRepository,
+) *DeliveryIngester {
+	return &DeliveryIngester{deliveryEventRepo: deliveryEventRepo, domainRepo: domainRepo}
 }
 
 func (w *DeliveryIngester) Handle(ctx context.Context, _ map[string]string, message []byte) error {
@@ -31,7 +35,11 @@ func (w *DeliveryIngester) Handle(ctx context.Context, _ map[string]string, mess
 		return fmt.Errorf("unmarshal delivery event: %w", err)
 	}
 
-	if err := w.deliveryEventRepo.CreateOrIgnore(ctx, &event); err != nil {
+	// The event belongs to the sending domain's tenant and partition, not to
+	// whoever published it.
+	writeCtx := repository.OwnedByDomain(ctx, w.domainRepo, event.SenderDomain, &event.BaseModel)
+
+	if err := w.deliveryEventRepo.CreateOrIgnore(writeCtx, &event); err != nil {
 		return fmt.Errorf("insert delivery event: %w", err)
 	}
 

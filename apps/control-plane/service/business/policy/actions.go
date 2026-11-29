@@ -84,7 +84,8 @@ func (e *ActionExecutor) Execute(ctx context.Context, policy *models.Policy, act
 		Signals:    string(signalsJSON),
 		FiredAt:    time.Now(),
 	}
-	if insertErr := e.policyDecisionRepo.Create(ctx, decision); insertErr != nil {
+	writeCtx := repository.OwnedByDomain(ctx, e.domainRepo, domain, &decision.BaseModel)
+	if insertErr := e.policyDecisionRepo.Create(writeCtx, decision); insertErr != nil {
 		log.WithError(insertErr).Error("failed to record policy decision")
 	} else {
 		metrics.PolicyDecisions.Add(ctx, 1, attribute.String("decision", action.Type))
