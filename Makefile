@@ -2,6 +2,7 @@
 
 generate:
 	buf generate proto/deliverability/v1
+	scripts/prune-dart-wkt.sh
 
 build: generate
 	go build -o bin/control-plane ./apps/control-plane/cmd/
