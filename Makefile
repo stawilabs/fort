@@ -1,4 +1,4 @@
-.PHONY: generate build test test-unit lint dev stop fmt clean
+.PHONY: generate build test test-unit lint dev stop fmt clean publish-sdk publish-ui
 
 generate:
 	buf generate proto/deliverability/v1
@@ -28,3 +28,11 @@ fmt:
 
 clean:
 	rm -rf bin/ gen/ coverage.out
+
+# This repository holds two publishable packages. Never run
+# `flutter pub publish` at the root: pick the package.
+publish-sdk: ## Publish sdk/dart/deliverability to pub.dev
+	cd sdk/dart/deliverability && dart pub publish
+
+publish-ui: ## Publish the Fort Flutter admin UI (ui/) to pub.dev
+	cd ui && flutter pub publish
