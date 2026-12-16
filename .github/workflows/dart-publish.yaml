@@ -27,9 +27,15 @@ jobs:
 
   publish:
     needs: resolve
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
-    with:
-      working-directory: ${{ needs.resolve.outputs.working_dir }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dart-lang/setup-dart@v1
+      - name: Publish
+        working-directory: ${{ needs.resolve.outputs.working_dir }}
+        run: |
+          dart pub get
+          dart pub publish --force
