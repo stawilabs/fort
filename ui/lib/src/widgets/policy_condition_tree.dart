@@ -1,4 +1,5 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
+import 'package:protobuf/well_known_types/google/protobuf/struct.pb.dart';
 import 'package:flutter/material.dart';
 
 class PolicyConditionTree extends StatelessWidget {
