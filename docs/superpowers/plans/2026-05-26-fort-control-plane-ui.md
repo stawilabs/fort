@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build `antinvestor_ui_fort`, a Flutter UI package for the Fort email deliverability control plane, embeddable in Thesa via ServiceRegistry.
+**Goal:** Build `stawi_ui_fort`, a Flutter UI package for the Fort email deliverability control plane, embeddable in Thesa via ServiceRegistry.
 
 **Architecture:** Dart SDK generated from `deliverability.proto` via buf, Flutter UI package with Riverpod providers wrapping Connect RPC clients, screens composed from `antinvestor_ui_core` widgets (ServiceAnalyticsPage, AdminEntityListPage), and a Thesa registration module. Follows the identical pattern used by `antinvestor_ui_notification`.
 
@@ -16,14 +16,14 @@
 | File | Responsibility |
 |---|---|
 | `pubspec.yaml` | Package metadata + deps (protobuf, connectrpc, fixnum) |
-| `lib/antinvestor_api_deliverability.dart` | Barrel export of generated code |
+| `lib/stawi_api_deliverability.dart` | Barrel export of generated code |
 | `lib/src/` | buf-generated Dart protobuf + Connect client code |
 
 ### Flutter UI (`ui/`)
 | File | Responsibility |
 |---|---|
 | `pubspec.yaml` | Package metadata + deps |
-| `lib/antinvestor_ui_fort.dart` | Barrel export |
+| `lib/stawi_ui_fort.dart` | Barrel export |
 | `lib/src/providers/fort_transport_provider.dart` | Transport + DeliverabilityServiceClient |
 | `lib/src/providers/tenancy_aware_providers.dart` | TenancyScope bridging |
 | `lib/src/providers/domain_providers.dart` | Domain search, by-id, mutation |
@@ -107,13 +107,13 @@ git commit -m "build: add Dart protobuf and ConnectRPC generation targets"
 
 **Files:**
 - Create: `sdk/dart/deliverability/pubspec.yaml`
-- Create: `sdk/dart/deliverability/lib/antinvestor_api_deliverability.dart`
+- Create: `sdk/dart/deliverability/lib/stawi_api_deliverability.dart`
 - Create: `sdk/dart/deliverability/analysis_options.yaml`
 
 - [ ] **Step 1: Create pubspec.yaml**
 
 ```yaml
-name: antinvestor_api_deliverability
+name: stawi_api_deliverability
 description: Dart client library for Fort Email Deliverability Service
 version: 0.1.0
 repository: https://github.com/stawilabs/fort
@@ -202,12 +202,12 @@ git commit -m "feat: add Dart SDK package with buf-generated deliverability clie
 **Files:**
 - Create: `ui/pubspec.yaml`
 - Create: `ui/analysis_options.yaml`
-- Create: `ui/lib/antinvestor_ui_fort.dart`
+- Create: `ui/lib/stawi_ui_fort.dart`
 
 - [ ] **Step 1: Create pubspec.yaml**
 
 ```yaml
-name: antinvestor_ui_fort
+name: stawi_ui_fort
 description: Flutter UI widgets for Fort Email Deliverability control plane
 version: 0.1.0
 repository: https://github.com/stawilabs/fort
@@ -220,7 +220,7 @@ dependencies:
   flutter:
     sdk: flutter
   antinvestor_ui_core: ^0.2.0
-  antinvestor_api_deliverability:
+  stawi_api_deliverability:
     path: ../sdk/dart/deliverability
   connectrpc: ^1.0.0
   flutter_riverpod: ^3.3.1
@@ -302,7 +302,7 @@ mkdir -p ui/lib/src/{providers,widgets,screens,routing}
 
 ```bash
 git add ui/
-git commit -m "feat: scaffold antinvestor_ui_fort Flutter package"
+git commit -m "feat: scaffold stawi_ui_fort Flutter package"
 ```
 
 ---
@@ -316,7 +316,7 @@ git commit -m "feat: scaffold antinvestor_ui_fort Flutter package"
 - [ ] **Step 1: Create transport provider**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/api/api_base.dart';
 import 'package:connectrpc/connect.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -402,7 +402,7 @@ git commit -m "feat: add Fort transport and tenancy providers"
 - [ ] **Step 1: Create domain providers**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'fort_transport_provider.dart';
@@ -586,7 +586,7 @@ git commit -m "feat: add domain CRUD and DKIM providers"
 - [ ] **Step 1: Create IP pool providers**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google/protobuf/struct.pb.dart' as pb;
 
@@ -717,7 +717,7 @@ final ipPoolNotifierProvider =
 - [ ] **Step 2: Create policy providers**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google/protobuf/struct.pb.dart' as pb;
 
@@ -832,7 +832,7 @@ final policyNotifierProvider =
 - [ ] **Step 3: Create reputation providers**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google/protobuf/timestamp.pb.dart';
 
@@ -924,7 +924,7 @@ final reputationHistoryProvider = FutureProvider.autoDispose
 - [ ] **Step 4: Create node providers**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'fort_transport_provider.dart';
@@ -958,7 +958,7 @@ final nodeSearchProvider = FutureProvider.autoDispose
 - [ ] **Step 5: Create suppression providers**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'fort_transport_provider.dart';
@@ -976,7 +976,7 @@ final suppressionCheckProvider = FutureProvider.autoDispose
 - [ ] **Step 6: Create warmup providers**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google/protobuf/struct.pb.dart' as pb;
 
@@ -1065,7 +1065,7 @@ git commit -m "feat: add IP pool, policy, reputation, node, suppression, and war
 - [ ] **Step 1: Create stats provider**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'domain_providers.dart';
@@ -1175,7 +1175,7 @@ git commit -m "feat: add system health and dashboard stats providers"
 - [ ] **Step 1: Create domain state badge**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 
@@ -1204,7 +1204,7 @@ class DomainStateBadge extends StatelessWidget {
 - [ ] **Step 2: Create DKIM key state badge**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 
@@ -1233,7 +1233,7 @@ class DKIMKeyStateBadge extends StatelessWidget {
 - [ ] **Step 3: Create reputation band badge**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 
@@ -1278,7 +1278,7 @@ git commit -m "feat: add domain, DKIM, and reputation badge widgets"
 - [ ] **Step 1: Create warmup progress bar**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter/material.dart';
 
 class WarmupProgressBar extends StatelessWidget {
@@ -1338,7 +1338,7 @@ class WarmupProgressBar extends StatelessWidget {
 ```dart
 import 'dart:math' as math;
 
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter/material.dart';
 
 class ReputationScoreGauge extends StatelessWidget {
@@ -1588,7 +1588,7 @@ class PolicyConditionTree extends StatelessWidget {
 - [ ] **Step 3: Create delivery rate chart**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -1661,7 +1661,7 @@ class DeliveryRateChart extends StatelessWidget {
 - [ ] **Step 4: Create signal breakdown chart**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -1895,7 +1895,7 @@ git commit -m "feat: add Fort dashboard screen with KPIs and domain state summar
 - [ ] **Step 1: Create domain list screen**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2012,7 +2012,7 @@ class _DomainListScreenState extends ConsumerState<DomainListScreen> {
 - [ ] **Step 2: Create domain detail screen**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2225,7 +2225,7 @@ git commit -m "feat: add domain list and detail screens"
 - [ ] **Step 1: Create IP pool list screen**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2340,7 +2340,7 @@ class _IPPoolListScreenState extends ConsumerState<IPPoolListScreen> {
 - [ ] **Step 2: Create IP pool detail screen**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2544,7 +2544,7 @@ git commit -m "feat: add IP pool list and detail screens"
 - [ ] **Step 1: Create policy list screen**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2626,7 +2626,7 @@ class _PolicyListScreenState extends ConsumerState<PolicyListScreen> {
 - [ ] **Step 2: Create policy edit screen**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2965,7 +2965,7 @@ class _SuppressionListScreenState
 - [ ] **Step 2: Create node list screen**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -3033,7 +3033,7 @@ class _NodeListScreenState extends ConsumerState<NodeListScreen> {
 - [ ] **Step 3: Create reputation screen**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -3229,7 +3229,7 @@ git commit -m "feat: add suppression, node, and reputation screens"
 - [ ] **Step 1: Create route module**
 
 ```dart
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -3475,7 +3475,7 @@ Create `~/code/antinvestor/service-thesa/ui/lib/features/fort/fort_service.dart`
 
 ```dart
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
-import 'package:antinvestor_ui_fort/antinvestor_ui_fort.dart' as fort_lib;
+import 'package:stawi_ui_fort/stawi_ui_fort.dart' as fort_lib;
 import 'package:flutter/material.dart';
 
 const fortServiceDef = ServiceDefinition(
@@ -3587,16 +3587,16 @@ void registerFortService() {
 }
 ```
 
-- [ ] **Step 3: Add antinvestor_ui_fort dependency to Thesa pubspec.yaml**
+- [ ] **Step 3: Add stawi_ui_fort dependency to Thesa pubspec.yaml**
 
 Add to the dependencies section of `~/code/antinvestor/service-thesa/ui/pubspec.yaml`:
 
 ```yaml
-  antinvestor_ui_fort:
+  stawi_ui_fort:
     path: ../../../../stawilabs/fort/ui
 ```
 
-Note: Use relative path during development. Replace with published version (`antinvestor_ui_fort: ^0.1.0`) before release.
+Note: Use relative path during development. Replace with published version (`stawi_ui_fort: ^0.1.0`) before release.
 
 - [ ] **Step 4: Register Fort service in Thesa main.dart**
 

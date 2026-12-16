@@ -1,4 +1,4 @@
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
 import 'package:connectrpc/connect.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

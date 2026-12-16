@@ -2,7 +2,7 @@
 
 ## Overview
 
-Build a Flutter UI package (`antinvestor_ui_fort`) for the Fort email deliverability control plane, following the identical patterns used across antinvestor backend service UIs. The package plugs into Thesa's ServiceRegistry as embeddable widgets for configuration and monitoring.
+Build a Flutter UI package (`stawi_ui_fort`) for the Fort email deliverability control plane, following the identical patterns used across antinvestor backend service UIs. The package plugs into Thesa's ServiceRegistry as embeddable widgets for configuration and monitoring.
 
 ## Artifacts
 
@@ -10,11 +10,11 @@ Build a Flutter UI package (`antinvestor_ui_fort`) for the Fort email deliverabi
 
 Buf-generated Dart protobuf + ConnectRPC client code from `deliverability.proto`. Updates `buf.gen.yaml` to add Dart plugin targets matching the pattern in `service-notification/proto/buf.gen.yaml`.
 
-**Package name:** `antinvestor_api_deliverability`
+**Package name:** `stawi_api_deliverability`
 
 ### 2. Flutter UI Package (`ui/`)
 
-**Package name:** `antinvestor_ui_fort`
+**Package name:** `stawi_ui_fort`
 
 Follows the exact structure of `antinvestor_ui_notification`:
 - RouteModule implementation
@@ -142,12 +142,12 @@ fort/
 ├── sdk/dart/deliverability/          ← NEW
 │   ├── pubspec.yaml
 │   └── lib/
-│       ├── antinvestor_api_deliverability.dart
+│       ├── stawi_api_deliverability.dart
 │       └── src/                      ← buf-generated
 ├── ui/                               ← NEW
 │   ├── pubspec.yaml
 │   └── lib/
-│       ├── antinvestor_ui_fort.dart
+│       ├── stawi_ui_fort.dart
 │       └── src/
 │           ├── providers/
 │           │   ├── fort_transport_provider.dart
@@ -189,7 +189,7 @@ fort/
 
 Add to `service-thesa/ui/`:
 - `lib/features/fort/fort_service.dart` — ServiceDefinition + registration
-- `pubspec.yaml` — add `antinvestor_ui_fort` dependency
+- `pubspec.yaml` — add `stawi_ui_fort` dependency
 
 ## Dependencies
 
@@ -200,7 +200,7 @@ Add to `service-thesa/ui/`:
 **ui/pubspec.yaml:**
 - flutter
 - antinvestor_ui_core: ^0.2.0
-- antinvestor_api_deliverability (path: ../sdk/dart/deliverability)
+- stawi_api_deliverability (path: ../sdk/dart/deliverability)
 - antinvestor_api_common: ^1.52.0
 - connectrpc: ^1.0.0
 - flutter_riverpod: ^3.3.1

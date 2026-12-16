@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter/material.dart';
 
 class ReputationScoreGauge extends StatelessWidget {

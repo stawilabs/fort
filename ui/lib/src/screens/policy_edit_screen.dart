@@ -1,4 +1,4 @@
-import 'package:antinvestor_api_deliverability/antinvestor_api_deliverability.dart';
+import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

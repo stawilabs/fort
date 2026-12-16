@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
-import 'package:antinvestor_ui_fort/antinvestor_ui_fort.dart';
+import 'package:stawi_ui_fort/stawi_ui_fort.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
