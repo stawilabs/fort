@@ -11,5 +11,3 @@ export 'src/deliverability.connect.client.dart';
 export 'src/deliverability.connect.spec.dart';
 
 // Well-known types
-export 'src/google/protobuf/struct.pb.dart';
-export 'src/google/protobuf/timestamp.pb.dart';

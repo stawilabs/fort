@@ -10,13 +10,13 @@ plugins:
       - module=github.com/stawilabs/fort/gen
 
   # Dart protobuf generation
-  - remote: buf.build/protocolbuffers/dart:v21.1.2
+  - remote: buf.build/protocolbuffers/dart:v25.1.0
     out: sdk/dart/deliverability/lib/src
     include_imports: true
-    include_wkt: true
+    include_wkt: false
 
   # Dart ConnectRPC generation
-  - remote: buf.build/connectrpc/dart:v1.0.0
+  - remote: buf.build/connectrpc/dart:v2.0.0
     out: sdk/dart/deliverability/lib/src
     include_imports: true
-    include_wkt: true
+    include_wkt: false
