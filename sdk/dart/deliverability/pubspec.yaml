@@ -1,6 +1,6 @@
-name: antinvestor_api_deliverability
+name: stawi_api_deliverability
 description: Dart client library for Fort Email Deliverability Service
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/stawilabs/fort
 homepage: https://github.com/stawilabs/fort
 
