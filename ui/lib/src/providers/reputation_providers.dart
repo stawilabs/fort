@@ -25,14 +25,14 @@ class ReputationParams {
 
 final reputationProvider = FutureProvider.autoDispose
     .family<ReputationSnapshot?, ReputationParams>((ref, params) async {
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = GetReputationRequest()
-    ..domain = params.domain
-    ..ip = params.ip
-    ..isp = params.isp;
-  final response = await client.getReputation(request);
-  return response.hasData() ? response.data : null;
-});
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = GetReputationRequest()
+        ..domain = params.domain
+        ..ip = params.ip
+        ..isp = params.isp;
+      final response = await client.getReputation(request);
+      return response.hasData() ? response.data : null;
+    });
 
 class ReputationHistoryParams {
   const ReputationHistoryParams({
@@ -61,23 +61,29 @@ class ReputationHistoryParams {
 
   @override
   int get hashCode =>
-      domain.hashCode ^ ip.hashCode ^ isp.hashCode ^ start.hashCode ^ end.hashCode;
+      domain.hashCode ^
+      ip.hashCode ^
+      isp.hashCode ^
+      start.hashCode ^
+      end.hashCode;
 }
 
 final reputationHistoryProvider = FutureProvider.autoDispose
-    .family<List<ReputationSnapshot>, ReputationHistoryParams>(
-        (ref, params) async {
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = GetReputationHistoryRequest()
-    ..domain = params.domain
-    ..ip = params.ip
-    ..isp = params.isp;
-  if (params.start != null) {
-    request.start = Timestamp.fromDateTime(params.start!.toUtc());
-  }
-  if (params.end != null) {
-    request.end = Timestamp.fromDateTime(params.end!.toUtc());
-  }
-  final response = await client.getReputationHistory(request);
-  return response.data;
-});
+    .family<List<ReputationSnapshot>, ReputationHistoryParams>((
+      ref,
+      params,
+    ) async {
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = GetReputationHistoryRequest()
+        ..domain = params.domain
+        ..ip = params.ip
+        ..isp = params.isp;
+      if (params.start != null) {
+        request.start = Timestamp.fromDateTime(params.start!.toUtc());
+      }
+      if (params.end != null) {
+        request.end = Timestamp.fromDateTime(params.end!.toUtc());
+      }
+      final response = await client.getReputationHistory(request);
+      return response.data;
+    });

@@ -1,6 +1,6 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,9 +23,8 @@ class _PolicyListScreenState extends ConsumerState<PolicyListScreen> {
     );
 
     return policiesAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (error, _) => Scaffold(
         body: Center(child: Text('Failed to load policies: $error')),
       ),
@@ -42,35 +41,38 @@ class _PolicyListScreenState extends ConsumerState<PolicyListScreen> {
         items: policies,
         onSearch: (query) => setState(() => _searchQuery = query),
         searchHint: 'Search policies...',
-        onRowNavigate: (policy) => context.go(
-          '/services/fort/policies/${policy.id}',
-          extra: policy,
-        ),
+        onRowNavigate: (policy) =>
+            context.go('/services/fort/policies/${policy.id}', extra: policy),
         rowBuilder: (policy, selected, onSelect) => DataRow(
           selected: selected,
           onSelectChanged: (_) => onSelect(),
           cells: [
             DataCell(Text(policy.name)),
             DataCell(Text('${policy.priority}')),
-            DataCell(Switch(
-              value: policy.enabled,
-              onChanged: (value) {
-                ref.read(policyNotifierProvider.notifier).update(
-                      id: policy.id,
-                      enabled: value,
-                    );
-              },
-            )),
-            DataCell(Text(
-              policy.cooldownSeconds > 0
-                  ? '${policy.cooldownSeconds}s'
-                  : '--',
-            )),
-            DataCell(Text(
-              policy.hasLastFired()
-                  ? _formatTimestamp(policy.lastFired)
-                  : 'Never',
-            )),
+            DataCell(
+              Switch(
+                value: policy.enabled,
+                onChanged: (value) {
+                  ref
+                      .read(policyNotifierProvider.notifier)
+                      .update(id: policy.id, enabled: value);
+                },
+              ),
+            ),
+            DataCell(
+              Text(
+                policy.cooldownSeconds > 0
+                    ? '${policy.cooldownSeconds}s'
+                    : '--',
+              ),
+            ),
+            DataCell(
+              Text(
+                policy.hasLastFired()
+                    ? _formatTimestamp(policy.lastFired)
+                    : 'Never',
+              ),
+            ),
           ],
         ),
         actions: [

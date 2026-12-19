@@ -5,7 +5,7 @@ import 'fort_transport_provider.dart';
 
 final suppressionCheckProvider = FutureProvider.autoDispose
     .family<CheckSuppressionResponse, String>((ref, email) async {
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = CheckSuppressionRequest()..email = email;
-  return client.checkSuppression(request);
-});
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = CheckSuppressionRequest()..email = email;
+      return client.checkSuppression(request);
+    });

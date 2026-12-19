@@ -15,6 +15,6 @@ final fortTransportProvider = Provider<Transport>((ref) {
 
 final deliverabilityServiceClientProvider =
     Provider<DeliverabilityServiceClient>((ref) {
-  final transport = ref.watch(fortTransportProvider);
-  return DeliverabilityServiceClient(transport);
-});
+      final transport = ref.watch(fortTransportProvider);
+      return DeliverabilityServiceClient(transport);
+    });

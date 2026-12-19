@@ -6,9 +6,9 @@ import 'fort_transport_provider.dart';
 
 final systemHealthProvider =
     FutureProvider.autoDispose<GetSystemHealthResponse>((ref) async {
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  return client.getSystemHealth(GetSystemHealthRequest());
-});
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      return client.getSystemHealth(GetSystemHealthRequest());
+    });
 
 class FortStats {
   const FortStats({
@@ -25,17 +25,17 @@ class FortStats {
   });
 
   factory FortStats.empty() => const FortStats(
-        totalDomains: 0,
-        activeDomains: 0,
-        suspendedDomains: 0,
-        totalNodes: 0,
-        healthyNodes: 0,
-        totalIPs: 0,
-        warmingIPs: 0,
-        activePolicies: 0,
-        alerts: [],
-        avgReputationScore: 0.0,
-      );
+    totalDomains: 0,
+    activeDomains: 0,
+    suspendedDomains: 0,
+    totalNodes: 0,
+    healthyNodes: 0,
+    totalIPs: 0,
+    warmingIPs: 0,
+    activePolicies: 0,
+    alerts: [],
+    avgReputationScore: 0.0,
+  );
 
   factory FortStats.fromHealth(
     GetSystemHealthResponse health,
@@ -69,8 +69,9 @@ class FortStats {
 
 final fortStatsProvider = Provider.autoDispose<FortStats>((ref) {
   final healthAsync = ref.watch(systemHealthProvider);
-  final domainsAsync =
-      ref.watch(domainSearchProvider(const DomainSearchParams()));
+  final domainsAsync = ref.watch(
+    domainSearchProvider(const DomainSearchParams()),
+  );
 
   return healthAsync.when(
     data: (health) => domainsAsync.when(

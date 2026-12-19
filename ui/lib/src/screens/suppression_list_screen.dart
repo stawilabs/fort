@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/suppression_providers.dart';
@@ -11,8 +11,7 @@ class SuppressionListScreen extends ConsumerStatefulWidget {
       _SuppressionListScreenState();
 }
 
-class _SuppressionListScreenState
-    extends ConsumerState<SuppressionListScreen> {
+class _SuppressionListScreenState extends ConsumerState<SuppressionListScreen> {
   final _emailController = TextEditingController();
   String? _checkedEmail;
 
@@ -33,13 +32,13 @@ class _SuppressionListScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Suppression List',
-                style: theme.textTheme.headlineSmall),
+            Text('Suppression List', style: theme.textTheme.headlineSmall),
             const SizedBox(height: 4),
             Text(
               'Check if an email address is on the suppression list.',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 24),
             Row(
@@ -92,10 +91,8 @@ class _SuppressionListScreenState
       ),
       data: (response) {
         final suppressed = response.suppressed;
-        final color =
-            suppressed ? theme.colorScheme.error : Colors.green;
-        final icon =
-            suppressed ? Icons.block : Icons.check_circle;
+        final color = suppressed ? theme.colorScheme.error : Colors.green;
+        final icon = suppressed ? Icons.block : Icons.check_circle;
         final label = suppressed ? 'Suppressed' : 'Not Suppressed';
 
         return Card(
@@ -109,19 +106,23 @@ class _SuppressionListScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(_checkedEmail!,
-                          style: theme.textTheme.titleMedium),
+                      Text(_checkedEmail!, style: theme.textTheme.titleMedium),
                       const SizedBox(height: 4),
-                      Text(label,
-                          style: theme.textTheme.bodyLarge
-                              ?.copyWith(color: color, fontWeight: FontWeight.w600)),
+                      Text(
+                        label,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       if (suppressed && response.reason.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             'Reason: ${response.reason}',
                             style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant),
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                     ],

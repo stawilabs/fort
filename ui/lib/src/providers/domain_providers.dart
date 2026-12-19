@@ -20,40 +20,38 @@ class DomainSearchParams {
 
 final domainSearchProvider = FutureProvider.autoDispose
     .family<List<SendingDomain>, DomainSearchParams>((ref, params) async {
-  // Watch tenancy so the provider re-fetches when tenant changes.
-  ref.watch(tenancyScopeProvider);
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = ListDomainsRequest()
-    ..query = params.query
-    ..pageSize = 100;
-  final response = await client.listDomains(request);
-  return response.data;
-});
+      // Watch tenancy so the provider re-fetches when tenant changes.
+      ref.watch(tenancyScopeProvider);
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = ListDomainsRequest()
+        ..query = params.query
+        ..pageSize = 100;
+      final response = await client.listDomains(request);
+      return response.data;
+    });
 
-final domainByIdProvider =
-    FutureProvider.autoDispose.family<SendingDomain?, String>((ref, id) async {
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = GetDomainRequest()..id = id;
-  final response = await client.getDomain(request);
-  return response.data;
-});
+final domainByIdProvider = FutureProvider.autoDispose
+    .family<SendingDomain?, String>((ref, id) async {
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = GetDomainRequest()..id = id;
+      final response = await client.getDomain(request);
+      return response.data;
+    });
 
-final domainHealthProvider =
-    FutureProvider.autoDispose.family<GetDomainHealthResponse, String>(
-        (ref, domainId) async {
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = GetDomainHealthRequest()..domainId = domainId;
-  return client.getDomainHealth(request);
-});
+final domainHealthProvider = FutureProvider.autoDispose
+    .family<GetDomainHealthResponse, String>((ref, domainId) async {
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = GetDomainHealthRequest()..domainId = domainId;
+      return client.getDomainHealth(request);
+    });
 
-final dkimKeysProvider =
-    FutureProvider.autoDispose.family<List<DKIMKey>, String>(
-        (ref, domainId) async {
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = ListDKIMKeysRequest()..domainId = domainId;
-  final response = await client.listDKIMKeys(request);
-  return response.data;
-});
+final dkimKeysProvider = FutureProvider.autoDispose
+    .family<List<DKIMKey>, String>((ref, domainId) async {
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = ListDKIMKeysRequest()..domainId = domainId;
+      final response = await client.listDKIMKeys(request);
+      return response.data;
+    });
 
 class DomainNotifier extends Notifier<AsyncValue<void>> {
   @override

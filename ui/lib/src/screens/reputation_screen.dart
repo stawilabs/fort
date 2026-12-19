@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/domain_providers.dart';
@@ -21,8 +21,9 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final domainsAsync =
-        ref.watch(domainSearchProvider(const DomainSearchParams()));
+    final domainsAsync = ref.watch(
+      domainSearchProvider(const DomainSearchParams()),
+    );
     final domains = domainsAsync.value ?? [];
 
     return Scaffold(
@@ -34,8 +35,9 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
           const SizedBox(height: 4),
           Text(
             'Monitor domain reputation scores and signal breakdown.',
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -48,10 +50,10 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
               prefixIcon: Icon(Icons.domain),
             ),
             items: domains
-                .map((d) => DropdownMenuItem(
-                      value: d.domain,
-                      child: Text(d.domain),
-                    ))
+                .map(
+                  (d) =>
+                      DropdownMenuItem(value: d.domain, child: Text(d.domain)),
+                )
                 .toList(),
             onChanged: (value) => setState(() => _selectedDomain = value),
             hint: domainsAsync.isLoading
@@ -72,11 +74,13 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
     );
     final now = DateTime.now().toUtc();
     final historyAsync = ref.watch(
-      reputationHistoryProvider(ReputationHistoryParams(
-        domain: _selectedDomain!,
-        start: now.subtract(const Duration(days: 30)),
-        end: now,
-      )),
+      reputationHistoryProvider(
+        ReputationHistoryParams(
+          domain: _selectedDomain!,
+          start: now.subtract(const Duration(days: 30)),
+          end: now,
+        ),
+      ),
     );
 
     return reputationAsync.when(
@@ -118,8 +122,10 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         children: [
-                          Text('Reputation Score',
-                              style: theme.textTheme.titleMedium),
+                          Text(
+                            'Reputation Score',
+                            style: theme.textTheme.titleMedium,
+                          ),
                           const SizedBox(height: 12),
                           ReputationScoreGauge(
                             score: snapshot.score,
@@ -141,8 +147,10 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Signal Breakdown',
-                              style: theme.textTheme.titleMedium),
+                          Text(
+                            'Signal Breakdown',
+                            style: theme.textTheme.titleMedium,
+                          ),
                           const SizedBox(height: 12),
                           SignalBreakdown(snapshot: snapshot),
                         ],
@@ -167,24 +175,44 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _metricChip(theme, 'Bounce',
-                            '${(snapshot.bounceRate * 100).toStringAsFixed(2)}%',
-                            _rateColor(snapshot.bounceRate, inverted: true)),
-                        _metricChip(theme, 'Deferral',
-                            '${(snapshot.deferralRate * 100).toStringAsFixed(2)}%',
-                            _rateColor(snapshot.deferralRate, inverted: true)),
-                        _metricChip(theme, 'Complaint',
-                            '${(snapshot.complaintRate * 100).toStringAsFixed(2)}%',
-                            _rateColor(snapshot.complaintRate, inverted: true)),
-                        _metricChip(theme, 'DKIM Pass',
-                            '${(snapshot.dkimPassRate * 100).toStringAsFixed(1)}%',
-                            _rateColor(snapshot.dkimPassRate)),
-                        _metricChip(theme, 'SPF Pass',
-                            '${(snapshot.spfPassRate * 100).toStringAsFixed(1)}%',
-                            _rateColor(snapshot.spfPassRate)),
-                        _metricChip(theme, 'Blocklist',
-                            '${snapshot.blocklistCount}',
-                            snapshot.blocklistCount > 0 ? Colors.red : Colors.green),
+                        _metricChip(
+                          theme,
+                          'Bounce',
+                          '${(snapshot.bounceRate * 100).toStringAsFixed(2)}%',
+                          _rateColor(snapshot.bounceRate, inverted: true),
+                        ),
+                        _metricChip(
+                          theme,
+                          'Deferral',
+                          '${(snapshot.deferralRate * 100).toStringAsFixed(2)}%',
+                          _rateColor(snapshot.deferralRate, inverted: true),
+                        ),
+                        _metricChip(
+                          theme,
+                          'Complaint',
+                          '${(snapshot.complaintRate * 100).toStringAsFixed(2)}%',
+                          _rateColor(snapshot.complaintRate, inverted: true),
+                        ),
+                        _metricChip(
+                          theme,
+                          'DKIM Pass',
+                          '${(snapshot.dkimPassRate * 100).toStringAsFixed(1)}%',
+                          _rateColor(snapshot.dkimPassRate),
+                        ),
+                        _metricChip(
+                          theme,
+                          'SPF Pass',
+                          '${(snapshot.spfPassRate * 100).toStringAsFixed(1)}%',
+                          _rateColor(snapshot.spfPassRate),
+                        ),
+                        _metricChip(
+                          theme,
+                          'Blocklist',
+                          '${snapshot.blocklistCount}',
+                          snapshot.blocklistCount > 0
+                              ? Colors.red
+                              : Colors.green,
+                        ),
                       ],
                     ),
                   ],
@@ -204,8 +232,9 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
                     const SizedBox(height: 4),
                     Text(
                       'Bounce, deferral, and complaint rates over time',
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     historyAsync.when(
@@ -216,7 +245,8 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
                       error: (e, _) => SizedBox(
                         height: 200,
                         child: Center(
-                            child: Text('Failed to load history: $e')),
+                          child: Text('Failed to load history: $e'),
+                        ),
                       ),
                       data: (snapshots) =>
                           DeliveryRateChart(snapshots: snapshots),
@@ -231,13 +261,9 @@ class _ReputationScreenState extends ConsumerState<ReputationScreen> {
     );
   }
 
-  Widget _metricChip(
-      ThemeData theme, String label, String value, Color color) {
+  Widget _metricChip(ThemeData theme, String label, String value, Color color) {
     return Chip(
-      avatar: CircleAvatar(
-        backgroundColor: color,
-        radius: 6,
-      ),
+      avatar: CircleAvatar(backgroundColor: color, radius: 6),
       label: Text('$label: $value'),
       backgroundColor: color.withValues(alpha: 0.08),
       side: BorderSide(color: color.withValues(alpha: 0.3)),

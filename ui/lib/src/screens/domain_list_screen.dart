@@ -1,6 +1,6 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,12 +24,10 @@ class _DomainListScreenState extends ConsumerState<DomainListScreen> {
     );
 
     return domainsAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
-      error: (error, _) => Scaffold(
-        body: Center(child: Text('Failed to load domains: $error')),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (error, _) =>
+          Scaffold(body: Center(child: Text('Failed to load domains: $error'))),
       data: (domains) => AdminEntityListPage<SendingDomain>(
         title: 'Sending Domains',
         breadcrumbs: const ['Fort', 'Domains'],
@@ -55,11 +53,13 @@ class _DomainListScreenState extends ConsumerState<DomainListScreen> {
             DataCell(_verifiedIcon(domain.spfVerified)),
             DataCell(_verifiedIcon(domain.dkimVerified)),
             DataCell(_verifiedIcon(domain.dmarcVerified)),
-            DataCell(Text(
-              domain.healthScore > 0
-                  ? domain.healthScore.toStringAsFixed(0)
-                  : '--',
-            )),
+            DataCell(
+              Text(
+                domain.healthScore > 0
+                    ? domain.healthScore.toStringAsFixed(0)
+                    : '--',
+              ),
+            ),
           ],
         ),
         actions: [

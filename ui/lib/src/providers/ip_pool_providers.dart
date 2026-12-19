@@ -20,17 +20,19 @@ class PoolSearchParams {
 
 final ipPoolSearchProvider = FutureProvider.autoDispose
     .family<List<IPPool>, PoolSearchParams>((ref, params) async {
-  ref.watch(tenancyScopeProvider);
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = ListIPPoolsRequest()
-    ..query = params.query
-    ..pageSize = 100;
-  final response = await client.listIPPools(request);
-  return response.data;
-});
+      ref.watch(tenancyScopeProvider);
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = ListIPPoolsRequest()
+        ..query = params.query
+        ..pageSize = 100;
+      final response = await client.listIPPools(request);
+      return response.data;
+    });
 
-final ipPoolByIdProvider =
-    FutureProvider.autoDispose.family<IPPool?, String>((ref, id) async {
+final ipPoolByIdProvider = FutureProvider.autoDispose.family<IPPool?, String>((
+  ref,
+  id,
+) async {
   final client = ref.watch(deliverabilityServiceClientProvider);
   final request = GetIPPoolRequest()..id = id;
   final response = await client.getIPPool(request);

@@ -1,6 +1,6 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/node_providers.dart';
@@ -22,12 +22,10 @@ class _NodeListScreenState extends ConsumerState<NodeListScreen> {
     );
 
     return nodesAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
-      error: (error, _) => Scaffold(
-        body: Center(child: Text('Failed to load nodes: $error')),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (error, _) =>
+          Scaffold(body: Center(child: Text('Failed to load nodes: $error'))),
       data: (nodes) => AdminEntityListPage<MTANode>(
         title: 'MTA Nodes',
         breadcrumbs: const ['Fort', 'Nodes'],
@@ -46,15 +44,17 @@ class _NodeListScreenState extends ConsumerState<NodeListScreen> {
           cells: [
             DataCell(Text(node.hostname)),
             DataCell(Text(node.nodeType)),
-            DataCell(StatusBadge(
-              label: node.state.isNotEmpty ? node.state : 'unknown',
-              color: _stateColor(node.state),
-            )),
-            DataCell(Text(
-              node.hasLastSeen()
-                  ? _formatLastSeen(node.lastSeen)
-                  : 'Never',
-            )),
+            DataCell(
+              StatusBadge(
+                label: node.state.isNotEmpty ? node.state : 'unknown',
+                color: _stateColor(node.state),
+              ),
+            ),
+            DataCell(
+              Text(
+                node.hasLastSeen() ? _formatLastSeen(node.lastSeen) : 'Never',
+              ),
+            ),
           ],
         ),
       ),

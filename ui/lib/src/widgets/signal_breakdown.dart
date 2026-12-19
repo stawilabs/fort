@@ -1,6 +1,6 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SignalBreakdown extends StatelessWidget {
   const SignalBreakdown({super.key, required this.snapshot});
@@ -19,39 +19,55 @@ class SignalBreakdown extends StatelessWidget {
 
     return SizedBox(
       height: 200,
-      child: BarChart(BarChartData(
-        alignment: BarChartAlignment.spaceAround,
-        maxY: 100,
-        gridData: const FlGridData(show: false),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (value, meta) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= signals.length) return const SizedBox.shrink();
-                return Text(signals[idx].label, style: theme.textTheme.labelSmall);
-              },
+      child: BarChart(
+        BarChartData(
+          alignment: BarChartAlignment.spaceAround,
+          maxY: 100,
+          gridData: const FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                getTitlesWidget: (value, meta) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= signals.length)
+                    return const SizedBox.shrink();
+                  return Text(
+                    signals[idx].label,
+                    style: theme.textTheme.labelSmall,
+                  );
+                },
+              ),
             ),
           ),
-        ),
-        barGroups: signals.asMap().entries
-            .map((e) => BarChartGroupData(
+          barGroups: signals
+              .asMap()
+              .entries
+              .map(
+                (e) => BarChartGroupData(
                   x: e.key,
                   barRods: [
                     BarChartRodData(
                       toY: e.value.value,
                       color: e.value.color,
                       width: 20,
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(4),
+                      ),
                     ),
                   ],
-                ))
-            .toList(),
-      )),
+                ),
+              )
+              .toList(),
+        ),
+      ),
     );
   }
 }
