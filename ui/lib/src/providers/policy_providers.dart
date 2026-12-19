@@ -20,14 +20,14 @@ class PolicySearchParams {
 
 final policySearchProvider = FutureProvider.autoDispose
     .family<List<Policy>, PolicySearchParams>((ref, params) async {
-  ref.watch(tenancyScopeProvider);
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = ListPoliciesRequest()
-    ..query = params.query
-    ..pageSize = 100;
-  final response = await client.listPolicies(request);
-  return response.data;
-});
+      ref.watch(tenancyScopeProvider);
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = ListPoliciesRequest()
+        ..query = params.query
+        ..pageSize = 100;
+      final response = await client.listPolicies(request);
+      return response.data;
+    });
 
 class PolicyNotifier extends Notifier<AsyncValue<void>> {
   @override

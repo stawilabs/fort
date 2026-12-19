@@ -1,5 +1,5 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class WarmupProgressBar extends StatelessWidget {
   const WarmupProgressBar({
@@ -34,8 +34,14 @@ class WarmupProgressBar extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label, style: theme.textTheme.labelSmall?.copyWith(color: color)),
-            Text('Day $currentDay/$totalDays', style: theme.textTheme.labelSmall),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(color: color),
+            ),
+            Text(
+              'Day $currentDay/$totalDays',
+              style: theme.textTheme.labelSmall,
+            ),
           ],
         ),
         const SizedBox(height: 4),

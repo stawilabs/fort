@@ -20,11 +20,11 @@ class NodeSearchParams {
 
 final nodeSearchProvider = FutureProvider.autoDispose
     .family<List<MTANode>, NodeSearchParams>((ref, params) async {
-  ref.watch(tenancyScopeProvider);
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = ListNodesRequest()
-    ..query = params.query
-    ..pageSize = 100;
-  final response = await client.listNodes(request);
-  return response.data;
-});
+      ref.watch(tenancyScopeProvider);
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = ListNodesRequest()
+        ..query = params.query
+        ..pageSize = 100;
+      final response = await client.listNodes(request);
+      return response.data;
+    });

@@ -1,16 +1,12 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/ip_pool_providers.dart';
 import '../widgets/warmup_progress_bar.dart';
 
 class IPPoolDetailScreen extends ConsumerWidget {
-  const IPPoolDetailScreen({
-    super.key,
-    required this.poolId,
-    this.initialPool,
-  });
+  const IPPoolDetailScreen({super.key, required this.poolId, this.initialPool});
 
   final String poolId;
   final IPPool? initialPool;
@@ -23,15 +19,12 @@ class IPPoolDetailScreen extends ConsumerWidget {
     final pool = poolAsync.value ?? initialPool;
     if (pool == null) {
       return poolAsync.when(
-        loading: () => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
-        error: (e, _) => Scaffold(
-          body: Center(child: Text('Failed to load pool: $e')),
-        ),
-        data: (_) => const Scaffold(
-          body: Center(child: Text('Pool not found')),
-        ),
+        loading: () =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        error: (e, _) =>
+            Scaffold(body: Center(child: Text('Failed to load pool: $e'))),
+        data: (_) =>
+            const Scaffold(body: Center(child: Text('Pool not found'))),
       );
     }
 
@@ -54,8 +47,9 @@ class IPPoolDetailScreen extends ConsumerWidget {
             TextButton.icon(
               onPressed: notifierState.isLoading
                   ? null
-                  : () =>
-                      ref.read(ipPoolNotifierProvider.notifier).resume(pool.id),
+                  : () => ref
+                        .read(ipPoolNotifierProvider.notifier)
+                        .resume(pool.id),
               icon: const Icon(Icons.play_arrow),
               label: const Text('Resume'),
             ),
@@ -80,7 +74,11 @@ class IPPoolDetailScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
                   _infoRow(theme, 'Name', pool.name),
                   _infoRow(theme, 'Purpose', pool.purpose),
-                  _infoRow(theme, 'State', pool.state.isNotEmpty ? pool.state : 'active'),
+                  _infoRow(
+                    theme,
+                    'State',
+                    pool.state.isNotEmpty ? pool.state : 'active',
+                  ),
                   _infoRow(theme, 'IP Count', '${pool.addresses.length}'),
                 ],
               ),
@@ -109,10 +107,15 @@ class IPPoolDetailScreen extends ConsumerWidget {
                   DataColumn(label: Text('Actions')),
                 ],
                 rows: pool.addresses
-                    .map((addr) => DataRow(cells: [
+                    .map(
+                      (addr) => DataRow(
+                        cells: [
                           DataCell(Text(addr.ip)),
-                          DataCell(Text(
-                              addr.ptrRecord.isNotEmpty ? addr.ptrRecord : '--')),
+                          DataCell(
+                            Text(
+                              addr.ptrRecord.isNotEmpty ? addr.ptrRecord : '--',
+                            ),
+                          ),
                           DataCell(
                             SizedBox(
                               width: 160,
@@ -122,17 +125,24 @@ class IPPoolDetailScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          DataCell(IconButton(
-                            icon: const Icon(Icons.remove_circle_outline,
-                                color: Colors.red, size: 20),
-                            tooltip: 'Remove IP',
-                            onPressed: notifierState.isLoading
-                                ? null
-                                : () => ref
-                                    .read(ipPoolNotifierProvider.notifier)
-                                    .removeIP(pool.id, addr.id),
-                          )),
-                        ]))
+                          DataCell(
+                            IconButton(
+                              icon: const Icon(
+                                Icons.remove_circle_outline,
+                                color: Colors.red,
+                                size: 20,
+                              ),
+                              tooltip: 'Remove IP',
+                              onPressed: notifierState.isLoading
+                                  ? null
+                                  : () => ref
+                                        .read(ipPoolNotifierProvider.notifier)
+                                        .removeIP(pool.id, addr.id),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
                     .toList(),
               ),
             ),
@@ -148,9 +158,12 @@ class IPPoolDetailScreen extends ConsumerWidget {
         children: [
           SizedBox(
             width: 100,
-            child: Text(label,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           Text(value, style: theme.textTheme.bodyMedium),
         ],
@@ -159,7 +172,10 @@ class IPPoolDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _showPauseDialog(
-      BuildContext context, WidgetRef ref, String poolId) async {
+    BuildContext context,
+    WidgetRef ref,
+    String poolId,
+  ) async {
     final controller = TextEditingController();
     final result = await showDialog<String>(
       context: context,
@@ -191,7 +207,10 @@ class IPPoolDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _showAddIPDialog(
-      BuildContext context, WidgetRef ref, String poolId) async {
+    BuildContext context,
+    WidgetRef ref,
+    String poolId,
+  ) async {
     final ipController = TextEditingController();
     final ptrController = TextEditingController();
     final result = await showDialog<(String, String)?>(
@@ -225,15 +244,18 @@ class IPPoolDetailScreen extends ConsumerWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(ctx)
-                .pop((ipController.text.trim(), ptrController.text.trim())),
+            onPressed: () =>
+                Navigator.of(ctx)
+                    .pop((ipController.text.trim(), ptrController.text.trim())),
             child: const Text('Add'),
           ),
         ],
       ),
     );
     if (result != null && result.$1.isNotEmpty) {
-      ref.read(ipPoolNotifierProvider.notifier).addIP(
+      ref
+          .read(ipPoolNotifierProvider.notifier)
+          .addIP(
             poolId,
             result.$1,
             ptrRecord: result.$2.isNotEmpty ? result.$2 : null,

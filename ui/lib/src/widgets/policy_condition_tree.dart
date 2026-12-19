@@ -1,5 +1,5 @@
 import 'package:protobuf/well_known_types/google/protobuf/struct.pb.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PolicyConditionTree extends StatelessWidget {
   const PolicyConditionTree({super.key, required this.conditions});
@@ -13,32 +13,49 @@ class PolicyConditionTree extends StatelessWidget {
     return _buildNode(context, conditions!.fields, 0);
   }
 
-  Widget _buildNode(BuildContext context, Map<String, Value> fields, int depth) {
+  Widget _buildNode(
+    BuildContext context,
+    Map<String, Value> fields,
+    int depth,
+  ) {
     final theme = Theme.of(context);
     final entries = <Widget>[];
 
     final op = fields['op']?.stringValue ?? '';
     if (op.isNotEmpty) {
-      entries.add(Padding(
-        padding: EdgeInsets.only(left: depth * 16.0),
-        child: Text(op.toUpperCase(),
+      entries.add(
+        Padding(
+          padding: EdgeInsets.only(left: depth * 16.0),
+          child: Text(
+            op.toUpperCase(),
             style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.bold, color: Colors.indigo)),
-      ));
+              fontWeight: FontWeight.bold,
+              color: Colors.indigo,
+            ),
+          ),
+        ),
+      );
     }
 
     if (fields.containsKey('signal')) {
       final signal = fields['signal']?.stringValue ?? '';
       final operator = fields['operator']?.stringValue ?? '';
-      final value = fields['value']?.stringValue ??
-          fields['value']?.numberValue.toString() ?? '';
-      entries.add(Padding(
-        padding: EdgeInsets.only(left: depth * 16.0),
-        child: Text('$signal $operator $value',
+      final value =
+          fields['value']?.stringValue ??
+          fields['value']?.numberValue.toString() ??
+          '';
+      entries.add(
+        Padding(
+          padding: EdgeInsets.only(left: depth * 16.0),
+          child: Text(
+            '$signal $operator $value',
             style: theme.textTheme.bodySmall?.copyWith(
-                fontFamily: 'monospace',
-                color: theme.colorScheme.onSurfaceVariant)),
-      ));
+              fontFamily: 'monospace',
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
     }
 
     final conditionsField = fields['conditions'];
@@ -50,6 +67,9 @@ class PolicyConditionTree extends StatelessWidget {
       }
     }
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: entries);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: entries,
+    );
   }
 }

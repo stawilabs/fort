@@ -1,5 +1,5 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/domain_providers.dart';
@@ -28,15 +28,12 @@ class DomainDetailScreen extends ConsumerWidget {
     final domain = domainAsync.value ?? initialDomain;
     if (domain == null) {
       return domainAsync.when(
-        loading: () => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
-        error: (e, _) => Scaffold(
-          body: Center(child: Text('Failed to load domain: $e')),
-        ),
-        data: (_) => const Scaffold(
-          body: Center(child: Text('Domain not found')),
-        ),
+        loading: () =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        error: (e, _) =>
+            Scaffold(body: Center(child: Text('Failed to load domain: $e'))),
+        data: (_) =>
+            const Scaffold(body: Center(child: Text('Domain not found'))),
       );
     }
 
@@ -57,8 +54,8 @@ class DomainDetailScreen extends ConsumerWidget {
               onPressed: notifierState.isLoading
                   ? null
                   : () => ref
-                      .read(domainNotifierProvider.notifier)
-                      .verify(domain.id),
+                        .read(domainNotifierProvider.notifier)
+                        .verify(domain.id),
               icon: const Icon(Icons.verified),
               label: const Text('Verify DNS'),
             ),
@@ -75,8 +72,8 @@ class DomainDetailScreen extends ConsumerWidget {
               onPressed: notifierState.isLoading
                   ? null
                   : () => ref
-                      .read(domainNotifierProvider.notifier)
-                      .resume(domain.id),
+                        .read(domainNotifierProvider.notifier)
+                        .resume(domain.id),
               icon: const Icon(Icons.play_arrow),
               label: const Text('Resume'),
             ),
@@ -85,8 +82,8 @@ class DomainDetailScreen extends ConsumerWidget {
               onPressed: notifierState.isLoading
                   ? null
                   : () => ref
-                      .read(domainNotifierProvider.notifier)
-                      .rotateDKIM(domain.id, 'rsa'),
+                        .read(domainNotifierProvider.notifier)
+                        .rotateDKIM(domain.id, 'rsa'),
               icon: const Icon(Icons.rotate_right),
               label: const Text('Rotate DKIM'),
             ),
@@ -103,13 +100,11 @@ class DomainDetailScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(domain.domain,
-                        style: theme.textTheme.headlineMedium),
+                    Text(domain.domain, style: theme.textTheme.headlineMedium),
                     const SizedBox(height: 8),
                     DomainStateBadge(state: domain.state),
                     const SizedBox(height: 16),
-                    Text('Health Score',
-                        style: theme.textTheme.titleSmall),
+                    Text('Health Score', style: theme.textTheme.titleSmall),
                     const SizedBox(height: 4),
                     Text(
                       domain.healthScore > 0
@@ -137,10 +132,7 @@ class DomainDetailScreen extends ConsumerWidget {
             verified: domain.spfVerified,
             details: domain.spfRecord.isNotEmpty ? domain.spfRecord : null,
           ),
-          DNSRecordCard(
-            label: 'DKIM',
-            verified: domain.dkimVerified,
-          ),
+          DNSRecordCard(label: 'DKIM', verified: domain.dkimVerified),
           DNSRecordCard(
             label: 'DMARC',
             verified: domain.dmarcVerified,
@@ -158,8 +150,10 @@ class DomainDetailScreen extends ConsumerWidget {
               Card(
                 color: theme.colorScheme.errorContainer,
                 child: ListTile(
-                  leading: Icon(Icons.warning_amber_rounded,
-                      color: theme.colorScheme.error),
+                  leading: Icon(
+                    Icons.warning_amber_rounded,
+                    color: theme.colorScheme.error,
+                  ),
                   title: Text(warning),
                 ),
               ),
@@ -184,7 +178,9 @@ class DomainDetailScreen extends ConsumerWidget {
                   DataColumn(label: Text('Public Key')),
                 ],
                 rows: dkimKeys
-                    .map((key) => DataRow(cells: [
+                    .map(
+                      (key) => DataRow(
+                        cells: [
                           DataCell(Text(key.selector)),
                           DataCell(Text(key.algorithm)),
                           DataCell(DKIMKeyStateBadge(state: key.state)),
@@ -197,7 +193,9 @@ class DomainDetailScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                        ]))
+                        ],
+                      ),
+                    )
                     .toList(),
               ),
             ),
@@ -207,7 +205,10 @@ class DomainDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _showPauseDialog(
-      BuildContext context, WidgetRef ref, String domainId) async {
+    BuildContext context,
+    WidgetRef ref,
+    String domainId,
+  ) async {
     final controller = TextEditingController();
     final result = await showDialog<String>(
       context: context,

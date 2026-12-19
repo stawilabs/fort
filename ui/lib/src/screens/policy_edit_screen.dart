@@ -1,5 +1,5 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,11 +7,7 @@ import '../providers/policy_providers.dart';
 import '../widgets/policy_condition_tree.dart';
 
 class PolicyEditScreen extends ConsumerStatefulWidget {
-  const PolicyEditScreen({
-    super.key,
-    this.policyId,
-    this.initialPolicy,
-  });
+  const PolicyEditScreen({super.key, this.policyId, this.initialPolicy});
 
   final String? policyId;
   final Policy? initialPolicy;
@@ -33,12 +29,15 @@ class _PolicyEditScreenState extends ConsumerState<PolicyEditScreen> {
     super.initState();
     final policy = widget.initialPolicy;
     _nameController = TextEditingController(text: policy?.name ?? '');
-    _descriptionController =
-        TextEditingController(text: policy?.description ?? '');
-    _priorityController =
-        TextEditingController(text: policy != null ? '${policy.priority}' : '0');
+    _descriptionController = TextEditingController(
+      text: policy?.description ?? '',
+    );
+    _priorityController = TextEditingController(
+      text: policy != null ? '${policy.priority}' : '0',
+    );
     _cooldownController = TextEditingController(
-        text: policy != null ? '${policy.cooldownSeconds}' : '0');
+      text: policy != null ? '${policy.cooldownSeconds}' : '0',
+    );
   }
 
   @override
@@ -154,8 +153,7 @@ class _PolicyEditScreenState extends ConsumerState<PolicyEditScreen> {
                   padding: const EdgeInsets.all(12),
                   child: Text(
                     'Error: ${notifierState.error}',
-                    style:
-                        TextStyle(color: theme.colorScheme.onErrorContainer),
+                    style: TextStyle(color: theme.colorScheme.onErrorContainer),
                   ),
                 ),
               ),
@@ -168,9 +166,8 @@ class _PolicyEditScreenState extends ConsumerState<PolicyEditScreen> {
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Name is required')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Name is required')));
       return;
     }
 
@@ -179,7 +176,9 @@ class _PolicyEditScreenState extends ConsumerState<PolicyEditScreen> {
     final description = _descriptionController.text.trim();
 
     if (_isEditing) {
-      await ref.read(policyNotifierProvider.notifier).update(
+      await ref
+          .read(policyNotifierProvider.notifier)
+          .update(
             id: widget.policyId!,
             name: name,
             description: description.isNotEmpty ? description : null,
@@ -187,7 +186,9 @@ class _PolicyEditScreenState extends ConsumerState<PolicyEditScreen> {
             cooldownSeconds: cooldown,
           );
     } else {
-      await ref.read(policyNotifierProvider.notifier).create(
+      await ref
+          .read(policyNotifierProvider.notifier)
+          .create(
             name: name,
             description: description.isNotEmpty ? description : null,
             priority: priority,

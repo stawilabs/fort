@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'fort_transport_provider.dart';
 
-final warmupPlanByIdProvider =
-    FutureProvider.autoDispose.family<WarmupPlan?, String>((ref, id) async {
-  final client = ref.watch(deliverabilityServiceClientProvider);
-  final request = GetWarmupPlanRequest()..id = id;
-  final response = await client.getWarmupPlan(request);
-  return response.hasData() ? response.data : null;
-});
+final warmupPlanByIdProvider = FutureProvider.autoDispose
+    .family<WarmupPlan?, String>((ref, id) async {
+      final client = ref.watch(deliverabilityServiceClientProvider);
+      final request = GetWarmupPlanRequest()..id = id;
+      final response = await client.getWarmupPlan(request);
+      return response.hasData() ? response.data : null;
+    });
 
 class WarmupNotifier extends Notifier<AsyncValue<void>> {
   @override

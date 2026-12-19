@@ -1,6 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ReputationScoreGauge extends StatelessWidget {
   const ReputationScoreGauge({
@@ -41,8 +42,10 @@ class ReputationScoreGauge extends StatelessWidget {
             children: [
               Text(
                 score.toStringAsFixed(0),
-                style: theme.textTheme.headlineMedium
-                    ?.copyWith(fontWeight: FontWeight.bold, color: _color),
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: _color,
+                ),
               ),
               Text('/ 100', style: theme.textTheme.labelSmall),
             ],
@@ -86,14 +89,21 @@ class _GaugePainter extends CustomPainter {
 
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
-      startAngle, sweepTotal, false, trackPaint,
+      startAngle,
+      sweepTotal,
+      false,
+      trackPaint,
     );
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
-      startAngle, sweepValue, false, valuePaint,
+      startAngle,
+      sweepValue,
+      false,
+      valuePaint,
     );
   }
 
   @override
-  bool shouldRepaint(_GaugePainter old) => score != old.score || color != old.color;
+  bool shouldRepaint(_GaugePainter old) =>
+      score != old.score || color != old.color;
 }

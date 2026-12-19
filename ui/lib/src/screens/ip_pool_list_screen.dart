@@ -1,6 +1,6 @@
 import 'package:stawi_api_deliverability/stawi_api_deliverability.dart';
 import 'package:antinvestor_ui_core/antinvestor_ui_core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,9 +23,8 @@ class _IPPoolListScreenState extends ConsumerState<IPPoolListScreen> {
     );
 
     return poolsAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (error, _) => Scaffold(
         body: Center(child: Text('Failed to load IP pools: $error')),
       ),
@@ -49,10 +48,12 @@ class _IPPoolListScreenState extends ConsumerState<IPPoolListScreen> {
           cells: [
             DataCell(Text(pool.name)),
             DataCell(Text(pool.purpose)),
-            DataCell(StatusBadge(
-              label: pool.state.isNotEmpty ? pool.state : 'active',
-              color: pool.state == 'paused' ? Colors.orange : Colors.green,
-            )),
+            DataCell(
+              StatusBadge(
+                label: pool.state.isNotEmpty ? pool.state : 'active',
+                color: pool.state == 'paused' ? Colors.orange : Colors.green,
+              ),
+            ),
             DataCell(Text('${pool.addresses.length}')),
           ],
         ),
@@ -93,9 +94,13 @@ class _IPPoolListScreenState extends ConsumerState<IPPoolListScreen> {
                 decoration: const InputDecoration(labelText: 'Purpose'),
                 items: const [
                   DropdownMenuItem(
-                      value: 'transactional', child: Text('Transactional')),
+                    value: 'transactional',
+                    child: Text('Transactional'),
+                  ),
                   DropdownMenuItem(
-                      value: 'marketing', child: Text('Marketing')),
+                    value: 'marketing',
+                    child: Text('Marketing'),
+                  ),
                   DropdownMenuItem(value: 'shared', child: Text('Shared')),
                 ],
                 onChanged: (v) {
@@ -112,8 +117,9 @@ class _IPPoolListScreenState extends ConsumerState<IPPoolListScreen> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(ctx)
-                  .pop((nameController.text.trim(), selectedPurpose)),
+              onPressed: () =>
+                  Navigator.of(ctx)
+                      .pop((nameController.text.trim(), selectedPurpose)),
               child: const Text('Create'),
             ),
           ],
